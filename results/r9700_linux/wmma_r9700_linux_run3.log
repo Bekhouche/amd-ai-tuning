@@ -1,0 +1,15 @@
+device: AMD Radeon AI PRO R9700 (gfx1201), 32 WGPs = 64 CUs
+torch 2.10.0+rocm7.0, HIP 7.0.51831, Linux
+8 accumulators/wave; throughput 4096 iters, best of 7; cycle run 64 iters
+
+case                       cyc/WMMA FLOP/clk/CU    2/WGP    4/WGP    8/WGP   16/WGP implied GHz
+FP16 x FP16 -> FP32 acc       17.88         916    146.1    164.8    149.9    146.7        2.81
+FP16 x FP16 -> FP16 acc       17.57         933    155.2    147.8    150.0    153.8        2.60
+BF16 x BF16 -> FP32 acc       17.72         924    152.1    160.6    156.0    156.8        2.71
+BF16 x BF16 -> BF16 acc       17.05         961    150.4    160.5    165.1    163.9        2.68
+INT8 x INT8 -> INT32 acc       9.76        1679    331.1    310.4    331.0    319.6        3.08
+FP8 x FP8 -> FP32 acc          9.60        1706    277.4    302.2    318.1    318.8        2.92
+
+rates in TFLOPS (INT8: TOPS). RDNA3 spec: 512 FLOP/clk/CU dense FP16/BF16 (RDNA4: 1024).
+f16_f32acc vs f16_f16acc: cycles/WMMA 17.88 vs 17.57
+bf16_f32acc vs bf16_bf16acc: cycles/WMMA 17.72 vs 17.05

@@ -1,0 +1,13 @@
+device 0: AMD Radeon AI PRO R9700 (gfx1201), torch 2.10.0+rocm7.0, HIP 7.0.51831
+TunableOp: off, BLAS: default (torch reports _BlasBackend.Cublaslt)
+
+dtype       M      N      K        ms   TFLOPS
+fp32     4096   4096   4096     9.597     14.3
+fp32     4608   4608   4608    88.342      2.2
+fp32     5120   5120   5120   135.867      2.0
+fp32     5632   5632   5632   177.198      2.0
+fp32     6144   6144   6144   273.359      1.7
+fp32     6656   6656   6656   291.918      2.0
+fp32     7168   7168   7168   364.941      2.0
+fp32     7680   7680   7680   454.566      2.0
+fp32     8192   8192   8192   891.014      1.2

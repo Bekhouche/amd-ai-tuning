@@ -1,0 +1,270 @@
+### t=1 13:27:02
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2259 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=2 13:27:03
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2256 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=3 13:27:05
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2256 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=4 13:27:06
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2247 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=5 13:27:07
+        SOCKET_POWER: 299 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2242 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=6 13:27:08
+        SOCKET_POWER: 299 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2241 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=7 13:27:09
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2239 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=8 13:27:10
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2238 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=9 13:27:11
+        SOCKET_POWER: 299 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2235 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=10 13:27:13
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2230 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=11 13:27:14
+        SOCKET_POWER: 299 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2227 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=12 13:27:15
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2228 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=13 13:27:16
+        SOCKET_POWER: 299 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2227 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=14 13:27:17
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2226 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=15 13:27:18
+        SOCKET_POWER: 299 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2225 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=16 13:27:19
+        SOCKET_POWER: 299 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2222 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=17 13:27:21
+        SOCKET_POWER: 299 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2221 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=18 13:27:22
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2217 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=19 13:27:23
+        SOCKET_POWER: 299 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2218 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=20 13:27:24
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2221 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=21 13:27:25
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2216 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=22 13:27:26
+        SOCKET_POWER: 299 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2214 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=23 13:27:28
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2213 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=24 13:27:29
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2214 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=25 13:27:30
+        SOCKET_POWER: 300 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 2214 MHz
+            CLK: 1258 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 2016 MHz
+### t=26 13:27:31
+        SOCKET_POWER: 230 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 1861 MHz
+            CLK: 96 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 815 MHz
+### t=27 13:27:32
+        SOCKET_POWER: 15 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 6 MHz
+            CLK: 96 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 815 MHz
+### t=28 13:27:33
+        SOCKET_POWER: 15 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 5 MHz
+            CLK: 96 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 815 MHz
+### t=29 13:27:34
+        SOCKET_POWER: 15 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 5 MHz
+            CLK: 96 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 815 MHz
+### t=30 13:27:36
+        SOCKET_POWER: 15 W
+        THROTTLE_STATUS: THROTTLED
+        GFX_0:
+            CLK: 4 MHz
+            CLK: 96 MHz
+            CLK: 25 MHz
+            CLK: 25 MHz
+            CLK: 815 MHz

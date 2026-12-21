@@ -1,0 +1,211 @@
+{
+  "meta": {
+    "device": "AMD Radeon RX 7900 XTX",
+    "arch": "gfx1100",
+    "torch": "2.9.1+rocm7.2.1",
+    "hip": "7.2.53211-158bd99533",
+    "os": "Windows-11-10.0.26300-SP0",
+    "tunableop": false,
+    "reps": 50
+  },
+  "results": [
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "case": "A x @ W.T (view)",
+      "ms": 4.474880218505859,
+      "tflops": 82.54236301755802,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "case": "B x @ w_packed (KxN)",
+      "ms": 3.605760097503662,
+      "tflops": 102.43809279261814,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "case": "ref F.linear(x,W)",
+      "ms": 4.855249881744385,
+      "tflops": 76.0758347051943,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "case": "A x @ W.T (view)",
+      "ms": 5.607840061187744,
+      "tflops": 65.86621291366997,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "case": "B x @ w_packed (KxN)",
+      "ms": 3.6859800815582275,
+      "tflops": 100.20867700941348,
+      "maxdiff": 0.001953125,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "case": "ref F.linear(x,W)",
+      "ms": 5.634500026702881,
+      "tflops": 65.55456308554518,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "case": "A x @ W.T (view)",
+      "ms": 2.2678000926971436,
+      "tflops": 60.60452767181118,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "case": "B x @ w_packed (KxN)",
+      "ms": 1.3459199666976929,
+      "tflops": 102.11524969736195,
+      "maxdiff": 0.001953125,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "case": "ref F.linear(x,W)",
+      "ms": 2.247809886932373,
+      "tflops": 61.14349539567399,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "case": "A x @ W.T (view)",
+      "ms": 4.626920223236084,
+      "tflops": 79.83003156204481,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "case": "B x @ w_packed (KxN)",
+      "ms": 3.533489942550659,
+      "tflops": 104.53324997703864,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "case": "ref F.linear(x,W)",
+      "ms": 4.729829788208008,
+      "tflops": 78.09312469909032,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "case": "A x @ W.T (view)",
+      "ms": 5.263899803161621,
+      "tflops": 70.16987428866891,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "case": "B x @ w_packed (KxN)",
+      "ms": 3.7172999382019043,
+      "tflops": 99.36437564805885,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "case": "ref F.linear(x,W)",
+      "ms": 5.321849822998047,
+      "tflops": 69.4057892914983,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "case": "A x @ W.T (view)",
+      "ms": 2.167520046234131,
+      "tflops": 63.408388637875674,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "case": "B x @ w_packed (KxN)",
+      "ms": 1.4022799730300903,
+      "tflops": 98.0110649195236,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "case": "ref F.linear(x,W)",
+      "ms": 2.152780055999756,
+      "tflops": 63.84254308235545,
+      "maxdiff": 0.0,
+      "kernel": "? (AssertionError)"
+    }
+  ]
+}

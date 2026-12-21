@@ -1,0 +1,5 @@
+bench/build/
+*.hsaco
+*.s
+__pycache__/
+tunableop_results*.csv

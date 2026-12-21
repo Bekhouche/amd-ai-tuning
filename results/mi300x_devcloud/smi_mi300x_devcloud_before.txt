@@ -1,0 +1,21 @@
+GPU: 0
+    USAGE:
+        GFX_ACTIVITY: 0 %
+        UMC_ACTIVITY: 0 %
+        GFX_BUSY_INST:
+            XCP_0: [0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %]
+        JPEG_BUSY:
+            XCP_0: [0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A]
+        VCN_BUSY:
+            XCP_0: [0 %, 0 %, 0 %, 0 %]
+    MEM_USAGE:
+        TOTAL_VRAM: 196288 MB
+        USED_VRAM: 83722 MB
+        FREE_VRAM: 112566 MB
+        TOTAL_VISIBLE_VRAM: 196288 MB
+        USED_VISIBLE_VRAM: 83722 MB
+        FREE_VISIBLE_VRAM: 112566 MB
+        TOTAL_GTT: 120805 MB
+        USED_GTT: 26 MB
+        FREE_GTT: 120779 MB
+

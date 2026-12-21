@@ -1,0 +1,4 @@
+device: AMD Radeon RX 7900 XTX (gfx1100), torch 2.9.1+rocm7.2.1, transformers 5.18.0
+model: Llama-3-8B shape, 32 layers, 8.03 B params, 15.0 GiB FP16; TunableOp off
+prefill 128 tok: 50.0 ms; decode: 27.3 tok/s (36.58 ms/token, >= 439 GB/s of weights)
+decode tok/s per rep: [27.4, 27.4, 27.4, 27.0, 27.3]

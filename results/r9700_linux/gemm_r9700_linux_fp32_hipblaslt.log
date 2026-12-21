@@ -1,0 +1,16 @@
+[W1125 13:37:02.517571661 Context.cpp:505] Warning: Attempting to use CK on an unsupported architecture! Cannot set backend to CK (function operator())
+[W1125 13:37:02.517606186 Context.cpp:534] Warning: torch.backends.cuda.preferred_blas_library is an experimental feature. If you see any error or unexpected behavior when this flag is set please file an issue on GitHub. (function operator())
+device 0: AMD Radeon AI PRO R9700 (gfx1201), torch 2.10.0+rocm7.0, HIP 7.0.51831
+TunableOp: off, BLAS: hipblaslt (torch reports _BlasBackend.Cublaslt)
+
+dtype       M      N      K        ms   TFLOPS
+fp32     1024   1024   1024     0.203     10.6
+fp32     2048   2048   2048     1.264     13.6
+fp32     4096   4096   4096     9.621     14.3
+fp32     8192   8192   8192   894.042      1.2
+fp32     4096   4096  11008   297.712      1.2
+fp32     4096  11008   4096   178.728      2.1
+fp32     2048   8192   8192   225.858      1.2
+fp32     8192   8192   2048   114.241      2.4
+fp32       16   4096   4096     0.288      1.9
+fp32        1   4096   4096     0.120      0.3

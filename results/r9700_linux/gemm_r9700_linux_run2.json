@@ -1,0 +1,256 @@
+{
+  "meta": {
+    "device": "AMD Radeon AI PRO R9700",
+    "arch": "gfx1201",
+    "torch": "2.10.0+rocm7.0",
+    "hip": "7.0.51831",
+    "os": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "python": "3.12.14",
+    "tunableop": false,
+    "blas": "default",
+    "smi_before": "GPU: 0\n    USAGE:\n        GFX_ACTIVITY: 0 %\n        UMC_ACTIVITY: 0 %\n        MM_ACTIVITY: 0 %\n        VCN_ACTIVITY: [0 %, N/A, N/A, N/A]\n        JPEG_ACTIVITY: [N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A]\n        GFX_BUSY_INST: N/A\n        JPEG_BUSY: N/A\n        VCN_BUSY: 0 %\n    POWER:\n        SOCKET_POWER: 13 W\n        GFX_VOLTAGE: 40 mV\n        SOC_VOLTAGE: 811 mV\n        MEM_VOLTAGE: 1262 mV\n        THROTTLE_STATUS: THROTTLED\n        POWER_MANAGEMENT: ENABLED\n        UBB_POWER: N/A\n    CLOCK:\n        GFX_0:\n            CLK: 0 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2350 MHz\n            DEEP_SLEEP: ENABLED\n        MEM_0:\n            CLK: 96 MHz\n            MIN_CLK: 96 MHz\n            MAX_CLK: 1258 MHz\n            DEEP_SLEEP: DISABLED\n        VCLK_0:\n            CLK: 25 MHz\n        DCLK_0:\n            CLK: 25 MHz\n        FCLK_0:\n            CLK: 815 MHz\n            MIN_CLK: 313 MHz\n            MAX_CLK: 2400 MHz\n            DEEP_SLEEP: DISABLED\n        SOCCLK_0:\n            CLK: 417 MHz\n            MIN_CLK: 417 MHz\n            MAX_CLK: 1476 MHz\n            DEEP_SLEEP: DISABLED\n    TEMPERATURE:\n        EDGE: 64 \u00b0C\n        HOTSPOT: 67 \u00b0C\n        MEM: 70 \u00b0C\n        HBM_STACKS: [N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A]\n        MID: [N/A, N/A]\n        AID: [N/A, N/A]\n        XCD: N/A\n    PCIE:\n        WIDTH: 16\n        SPEED: 2.5 GT/s\n        BANDWIDTH: N/A\n        REPLAY_COUNT: N/A\n        L0_TO_RECOVERY_COUNT: N/A\n        REPLAY_ROLL_OVER_COUNT: N/A\n        NAK_SENT_COUNT: N/A\n        NAK_RECEIVED_COUNT: N/A\n        CURRENT_BANDWIDTH_SENT: N/A\n        CURRENT_BANDWIDTH_RECEIVED: N/A\n        MAX_PACKET_SIZE: N/A\n        LC_PERF_OTHER_END_RECOVERY_COUNT: N/A\n    ECC:\n        TOTAL_CORRECTABLE_COUNT: 0\n        TOTAL_UNCORRECTABLE_COUNT: 0\n        TOTAL_DEFERRED_COUNT: 0\n        CACHE_CORRECTABLE_COUNT: 0\n        CACHE_UNCORRECTABLE_COUNT: 0\n    ECC_BLOCKS:\n        UMC:\n            CORRECTABLE_COUNT: 0\n            UNCORRECTABLE_COUNT: 0\n            DEFERRED_COUNT: 0\n    FAN:\n        SPEED: 147\n        MAX: 255\n        RPM: 2863\n        USAGE: 57.65 %\n    VOLTAGE_CURVE:\n        POINT_0_FREQUENCY: N/A\n        POINT_0_VOLTAGE: N/A\n        POINT_1_FREQUENCY: N/A\n        POINT_1_VOLTAGE: N/A\n        POINT_2_FREQUENCY: N/A\n        POINT_2_VOLTAGE: N/A\n    OVERDRIVE: N/A\n    MEM_OVERDRIVE: N/A\n    PERF_LEVEL: AMDSMI_DEV_PERF_LEVEL_AUTO\n    XGMI_ERR: N/A\n    VOLTAGE:\n        VDDBOARD: N/A\n    ENERGY: N/A\n    MEM_USAGE:\n        TOTAL_VRAM: 32624 MB\n        USED_VRAM: 343 MB\n        FREE_VRAM: 32281 MB\n        TOTAL_VISIBLE_VRAM: 32624 MB\n        USED_VISIBLE_VRAM: 343 MB\n        FREE_VISIBLE_VRAM: 32281 MB\n        TOTAL_GTT: 30443 MB\n        USED_GTT: 34 MB\n        FREE_GTT: 30409 MB\n    THROTTLE:\n        ACCUMULATION_COUNTER: N/A\n        PROCHOT_ACCUMULATED: N/A\n        PPT_ACCUMULATED: N/A\n        SOCKET_THERMAL_ACCUMULATED: N/A\n        VR_THERMAL_ACCUMULATED: N/A\n        HBM_THERMAL_ACCUMULATED: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_ACCUMULATED: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_POWER_ACCUMULATED: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_THERMAL_ACCUMULATED: N/A\n        TOTAL_GFX_CLK_BELOW_HOST_LIMIT_ACCUMULATED: N/A\n        LOW_UTILIZATION_ACCUMULATED: N/A\n        PROCHOT_VIOLATION_STATUS: N/A\n        PPT_VIOLATION_STATUS: N/A\n        SOCKET_THERMAL_VIOLATION_STATUS: N/A\n        VR_THERMAL_VIOLATION_STATUS: N/A\n        HBM_THERMAL_VIOLATION_STATUS: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_VIOLATION_STATUS: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_POWER_VIOLATION_STATUS: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_THERMAL_VIOLATION_STATUS: N/A\n        TOTAL_GFX_CLK_BELOW_HOST_LIMIT_VIOLATION_STATUS: N/A\n        LOW_UTILIZATION_VIOLATION_STATUS: N/A\n        PROCHOT_VIOLATION_ACTIVITY: N/A\n        PPT_VIOLATION_ACTIVITY: N/A\n        SOCKET_THERMAL_VIOLATION_ACTIVITY: N/A\n        VR_THERMAL_VIOLATION_ACTIVITY: N/A\n        HBM_THERMAL_VIOLATION_ACTIVITY: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_VIOLATION_ACTIVITY: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_POWER_VIOLATION_ACTIVITY: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_THERMAL_VIOLATION_ACTIVITY: N/A\n        TOTAL_GFX_CLK_BELOW_HOST_LIMIT_VIOLATION_ACTIVITY: N/A\n        LOW_UTILIZATION_VIOLATION_ACTIVITY: N/A\n\n",
+    "smi_after": "GPU: 0\n    USAGE:\n        GFX_ACTIVITY: 99 %\n        UMC_ACTIVITY: 70 %\n        MM_ACTIVITY: 0 %\n        VCN_ACTIVITY: [0 %, N/A, N/A, N/A]\n        JPEG_ACTIVITY: [N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A]\n        GFX_BUSY_INST: N/A\n        JPEG_BUSY: N/A\n        VCN_BUSY: 0 %\n    POWER:\n        SOCKET_POWER: 296 W\n        GFX_VOLTAGE: 980 mV\n        SOC_VOLTAGE: 802 mV\n        MEM_VOLTAGE: 1326 mV\n        THROTTLE_STATUS: THROTTLED\n        POWER_MANAGEMENT: ENABLED\n        UBB_POWER: N/A\n    CLOCK:\n        GFX_0:\n            CLK: 2908 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2908 MHz\n            DEEP_SLEEP: DISABLED\n        MEM_0:\n            CLK: 1124 MHz\n            MIN_CLK: 96 MHz\n            MAX_CLK: 1258 MHz\n            DEEP_SLEEP: DISABLED\n        VCLK_0:\n            CLK: 25 MHz\n        DCLK_0:\n            CLK: 25 MHz\n        FCLK_0:\n            CLK: 1848 MHz\n            MIN_CLK: 313 MHz\n            MAX_CLK: 2400 MHz\n            DEEP_SLEEP: DISABLED\n        SOCCLK_0:\n            CLK: 1129 MHz\n            MIN_CLK: 417 MHz\n            MAX_CLK: 1476 MHz\n            DEEP_SLEEP: DISABLED\n    TEMPERATURE:\n        EDGE: 77 \u00b0C\n        HOTSPOT: 81 \u00b0C\n        MEM: 88 \u00b0C\n        HBM_STACKS: [N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A]\n        MID: [N/A, N/A]\n        AID: [N/A, N/A]\n        XCD: N/A\n    PCIE:\n        WIDTH: 16\n        SPEED: 2.5 GT/s\n        BANDWIDTH: N/A\n        REPLAY_COUNT: N/A\n        L0_TO_RECOVERY_COUNT: N/A\n        REPLAY_ROLL_OVER_COUNT: N/A\n        NAK_SENT_COUNT: N/A\n        NAK_RECEIVED_COUNT: N/A\n        CURRENT_BANDWIDTH_SENT: N/A\n        CURRENT_BANDWIDTH_RECEIVED: N/A\n        MAX_PACKET_SIZE: N/A\n        LC_PERF_OTHER_END_RECOVERY_COUNT: N/A\n    ECC:\n        TOTAL_CORRECTABLE_COUNT: 0\n        TOTAL_UNCORRECTABLE_COUNT: 0\n        TOTAL_DEFERRED_COUNT: 0\n        CACHE_CORRECTABLE_COUNT: 0\n        CACHE_UNCORRECTABLE_COUNT: 0\n    ECC_BLOCKS:\n        UMC:\n            CORRECTABLE_COUNT: 0\n            UNCORRECTABLE_COUNT: 0\n            DEFERRED_COUNT: 0\n    FAN:\n        SPEED: 168\n        MAX: 255\n        RPM: 3269\n        USAGE: 65.88 %\n    VOLTAGE_CURVE:\n        POINT_0_FREQUENCY: N/A\n        POINT_0_VOLTAGE: N/A\n        POINT_1_FREQUENCY: N/A\n        POINT_1_VOLTAGE: N/A\n        POINT_2_FREQUENCY: N/A\n        POINT_2_VOLTAGE: N/A\n    OVERDRIVE: N/A\n    MEM_OVERDRIVE: N/A\n    PERF_LEVEL: AMDSMI_DEV_PERF_LEVEL_AUTO\n    XGMI_ERR: N/A\n    VOLTAGE:\n        VDDBOARD: N/A\n    ENERGY: N/A\n    MEM_USAGE:\n        TOTAL_VRAM: 32624 MB\n        USED_VRAM: 1991 MB\n        FREE_VRAM: 30633 MB\n        TOTAL_VISIBLE_VRAM: 32624 MB\n        USED_VISIBLE_VRAM: 1991 MB\n        FREE_VISIBLE_VRAM: 30633 MB\n        TOTAL_GTT: 30443 MB\n        USED_GTT: 34 MB\n        FREE_GTT: 30409 MB\n    THROTTLE:\n        ACCUMULATION_COUNTER: N/A\n        PROCHOT_ACCUMULATED: N/A\n        PPT_ACCUMULATED: N/A\n        SOCKET_THERMAL_ACCUMULATED: N/A\n        VR_THERMAL_ACCUMULATED: N/A\n        HBM_THERMAL_ACCUMULATED: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_ACCUMULATED: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_POWER_ACCUMULATED: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_THERMAL_ACCUMULATED: N/A\n        TOTAL_GFX_CLK_BELOW_HOST_LIMIT_ACCUMULATED: N/A\n        LOW_UTILIZATION_ACCUMULATED: N/A\n        PROCHOT_VIOLATION_STATUS: N/A\n        PPT_VIOLATION_STATUS: N/A\n        SOCKET_THERMAL_VIOLATION_STATUS: N/A\n        VR_THERMAL_VIOLATION_STATUS: N/A\n        HBM_THERMAL_VIOLATION_STATUS: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_VIOLATION_STATUS: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_POWER_VIOLATION_STATUS: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_THERMAL_VIOLATION_STATUS: N/A\n        TOTAL_GFX_CLK_BELOW_HOST_LIMIT_VIOLATION_STATUS: N/A\n        LOW_UTILIZATION_VIOLATION_STATUS: N/A\n        PROCHOT_VIOLATION_ACTIVITY: N/A\n        PPT_VIOLATION_ACTIVITY: N/A\n        SOCKET_THERMAL_VIOLATION_ACTIVITY: N/A\n        VR_THERMAL_VIOLATION_ACTIVITY: N/A\n        HBM_THERMAL_VIOLATION_ACTIVITY: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_VIOLATION_ACTIVITY: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_POWER_VIOLATION_ACTIVITY: N/A\n        GFX_CLK_BELOW_HOST_LIMIT_THERMAL_VIOLATION_ACTIVITY: N/A\n        TOTAL_GFX_CLK_BELOW_HOST_LIMIT_VIOLATION_ACTIVITY: N/A\n        LOW_UTILIZATION_VIOLATION_ACTIVITY: N/A\n\n"
+  },
+  "results": [
+    {
+      "dtype": "fp16",
+      "m": 1024,
+      "n": 1024,
+      "k": 1024,
+      "ms": 0.03003999963402748,
+      "tflops": 71.48747250873669
+    },
+    {
+      "dtype": "fp16",
+      "m": 2048,
+      "n": 2048,
+      "k": 2048,
+      "ms": 0.14396199584007263,
+      "tflops": 119.33614204046681
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "ms": 1.086210012435913,
+      "tflops": 126.53073705680737
+    },
+    {
+      "dtype": "fp16",
+      "m": 8192,
+      "n": 8192,
+      "k": 8192,
+      "ms": 9.361173629760742,
+      "tflops": 117.45446364550574
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "ms": 2.8085079193115234,
+      "tflops": 131.51723194946393
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "ms": 3.1833910942077637,
+      "tflops": 116.02947188238042
+    },
+    {
+      "dtype": "fp16",
+      "m": 2048,
+      "n": 8192,
+      "k": 8192,
+      "ms": 2.274543046951294,
+      "tflops": 120.8497272946473
+    },
+    {
+      "dtype": "fp16",
+      "m": 8192,
+      "n": 8192,
+      "k": 2048,
+      "ms": 2.3741838932037354,
+      "tflops": 115.77785011972193
+    },
+    {
+      "dtype": "fp16",
+      "m": 16,
+      "n": 4096,
+      "k": 4096,
+      "ms": 0.06704100221395493,
+      "tflops": 8.008097944100358
+    },
+    {
+      "dtype": "fp16",
+      "m": 1,
+      "n": 4096,
+      "k": 4096,
+      "ms": 0.06384000182151794,
+      "tflops": 0.5256019900157666
+    },
+    {
+      "dtype": "bf16",
+      "m": 1024,
+      "n": 1024,
+      "k": 1024,
+      "ms": 0.02848000079393387,
+      "tflops": 75.40321587552083
+    },
+    {
+      "dtype": "bf16",
+      "m": 2048,
+      "n": 2048,
+      "k": 2048,
+      "ms": 0.14684200286865234,
+      "tflops": 116.99560649119651
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "ms": 1.078971028327942,
+      "tflops": 127.379651411944
+    },
+    {
+      "dtype": "bf16",
+      "m": 8192,
+      "n": 8192,
+      "k": 8192,
+      "ms": 9.233970642089844,
+      "tflops": 119.07246301653359
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "ms": 2.7746670246124268,
+      "tflops": 133.12126614817655
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "ms": 3.0805909633636475,
+      "tflops": 119.90140588242652
+    },
+    {
+      "dtype": "bf16",
+      "m": 2048,
+      "n": 8192,
+      "k": 8192,
+      "ms": 2.2145020961761475,
+      "tflops": 124.12627986157277
+    },
+    {
+      "dtype": "bf16",
+      "m": 8192,
+      "n": 8192,
+      "k": 2048,
+      "ms": 2.3668630123138428,
+      "tflops": 116.13595950163572
+    },
+    {
+      "dtype": "bf16",
+      "m": 16,
+      "n": 4096,
+      "k": 4096,
+      "ms": 0.06616099923849106,
+      "tflops": 8.114613113153526
+    },
+    {
+      "dtype": "bf16",
+      "m": 1,
+      "n": 4096,
+      "k": 4096,
+      "ms": 0.06316100060939789,
+      "tflops": 0.5312523816319551
+    },
+    {
+      "dtype": "fp32",
+      "m": 1024,
+      "n": 1024,
+      "k": 1024,
+      "ms": 0.2143619954586029,
+      "tflops": 10.018024153048701
+    },
+    {
+      "dtype": "fp32",
+      "m": 2048,
+      "n": 2048,
+      "k": 2048,
+      "ms": 1.1734520196914673,
+      "tflops": 14.640453035750928
+    },
+    {
+      "dtype": "fp32",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "ms": 9.220251083374023,
+      "tflops": 14.906205072856446
+    },
+    {
+      "dtype": "fp32",
+      "m": 8192,
+      "n": 8192,
+      "k": 8192,
+      "ms": 891.47802734375,
+      "tflops": 1.2333580795615426
+    },
+    {
+      "dtype": "fp32",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "ms": 301.61834716796875,
+      "tflops": 1.2246177691912834
+    },
+    {
+      "dtype": "fp32",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "ms": 177.41622924804688,
+      "tflops": 2.081924461034425
+    },
+    {
+      "dtype": "fp32",
+      "m": 2048,
+      "n": 8192,
+      "k": 8192,
+      "ms": 224.28294372558594,
+      "tflops": 1.225585425168656
+    },
+    {
+      "dtype": "fp32",
+      "m": 8192,
+      "n": 8192,
+      "k": 2048,
+      "ms": 115.22810363769531,
+      "tflops": 2.385510984440756
+    },
+    {
+      "dtype": "fp32",
+      "m": 16,
+      "n": 4096,
+      "k": 4096,
+      "ms": 0.27684301137924194,
+      "tflops": 1.939261205566612
+    },
+    {
+      "dtype": "fp32",
+      "m": 1,
+      "n": 4096,
+      "k": 4096,
+      "ms": 0.12224099785089493,
+      "tflops": 0.2744940943702739
+    }
+  ]
+}

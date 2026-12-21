@@ -1,0 +1,65 @@
+# RX 7900 XTX (Windows)
+
+RX 7900 XTX (gfx1100, 96 CUs), Windows 11, driver 32.0.32029.2010, PyTorch 2.9.1 + ROCm 7.2.1.
+This is the reference card the method was built on. Results: `results/7900xtx_windows/`.
+
+## 1. Environment
+
+1. GPU: AMD Radeon RX 7900 XTX, gfx1100 (RDNA3), 96 CUs, 24 GB GDDR6.
+2. OS: Windows 11. Driver 32.0.32029.2010.
+3. Python: PyTorch 2.9.1+rocm7.2.1. The `python` on PATH is a CPU-only torch, so a conda env with the ROCm build was used.
+4. On Windows, clocks and power are not read from the card; the clock column below is inferred from the single-wave cycle count.
+
+## 2. Matrix-unit peak (WMMA)
+
+Kernel: `bench/wmma_gfx11.hip`. Launcher: `bench/wmma_peak.py`. Raw output: `results/7900xtx_windows/wmma_7900xtx_windows.json`.
+
+| Case | Cycles per WMMA (1 wave) | Peak throughput | Implied clock |
+|---|---|---|---|
+| FP16 x FP16, FP32 accumulation | 34.9 | 120.3 TFLOPS | 2.67 GHz |
+| FP16 x FP16, FP16 accumulation | 35.4 | 121.3 TFLOPS | 2.73 GHz |
+| BF16 x BF16, FP32 accumulation | 35.9 | 128.3 TFLOPS | 2.92 GHz |
+| BF16 x BF16, BF16 accumulation | 35.6 | 130.7 TFLOPS | 2.96 GHz |
+| INT8 x INT8, INT32 accumulation | 35.2 | 127.6 TOPS | 2.85 GHz |
+
+1. All five cases cost about 35 cycles per 16x16x16 WMMA per wave. The ideal is 32 cycles (512 FLOP per clock per CU, the RDNA3 rate AMD lists); the extra 3 cycles are loop overhead and the latency of the last chains.
+2. The differences in throughput between cases come from the clock, which varies with power draw and cannot be locked on Windows. They are not differences in the matrix unit.
+
+## 3. Cap verdict
+
+There is no rate cap on FP32 accumulation on this card: FP16 with FP32 accumulation issues at 34.9 cycles per WMMA against 35.4 with FP16 accumulation, so the two accumulate at the same rate. There is nothing comparable to the GeForce FP32-accumulate cap to remove.
+
+## 4. GEMM sweep
+
+`bench/gemm_sweep.py`, TunableOp off, median of 20 runs. Percentages are of the 122 TFLOPS WMMA peak above. Raw output: `results/7900xtx_windows/gemm_7900xtx_windows.json`.
+
+| Shape (M x N x K) | FP16 | BF16 | FP32 |
+|---|---|---|---|
+| 1024 x 1024 x 1024 | 20.2 (17%) | 19.6 (16%) | 7.1 |
+| 4096 x 4096 x 4096 | 95.6 (78%) | 98.2 (80%) | 26.1 |
+| 8192 x 8192 x 8192 | 93.7 (77%) | 95.7 (78%) | 22.6 |
+| 4096 x 4096 x 11008 | 102.0 (84%) | 102.6 (84%) | 25.1 |
+| 8192 x 8192 x 2048 | 104.5 (86%) | 105.9 (87%) | 25.2 |
+| 16 x 4096 x 4096 | 6.7 (6%) | 4.6 (4%) | 3.3 |
+| 1 x 4096 x 4096 | 0.4 | 0.4 | 0.2 |
+
+1. Large FP16/BF16 GEMMs reach 77 to 87% of the measured WMMA peak.
+2. The last two rows are bound by memory bandwidth, not by the matrix unit, which is why decode-like shapes gain nothing from a higher matrix rate.
+3. FP32 does not use WMMA on RDNA3 and stays near 25 TFLOPS.
+
+## 5. Batch-1 GEMV bandwidth (preliminary)
+
+`bench/gemv_bandwidth.py`: one FP16 matrix-vector product per weight (the LLM decode shape), timed by HIP graph replay, reported as a fraction of the 960 GB/s DRAM peak. Rotating weights (a pool larger than the 96 MB Infinity Cache) are the case that measures DRAM, not cache. torch default against torch with TunableOp against the hand-written HIP kernel. Raw output: `results/7900xtx_windows/gemv_7900xtx_windows*.json`.
+
+| Weight (N x 4096) | torch default | torch + TunableOp | HIP kernel |
+|---|---|---|---|
+| 4096 (32 MB) | 79% | 79% | 83% |
+| 6144 (48 MB) | 47% | 86% | 85% |
+| 14336 (112 MB) | 48% | 87% | 90% |
+| 4096 x 14336 (112 MB) | 63% | 71% | 88% |
+| 28672 (224 MB) | 30% | 87% | 92% |
+| 65536 (512 MB) | 40% | 89% | 89% |
+| 128256 (1 GB) | 50% | 85% | 87% |
+
+1. Once the weight exceeds the Infinity Cache, torch default at batch 1 drops to 30 to 50% of DRAM peak. TunableOp and the HIP kernel both recover it to 85 to 92%, so the default rocBLAS path for an n=1 GEMM is the limit, not the bandwidth.
+2. This is a paused study. The end-to-end Llama-3-8B decode rate did not change with TunableOp (27.3 tok/s either way), so the GEMV gain is likely hidden behind host launch overhead in HF eager decode; that part was not measured cleanly (the CPU-enqueue probe hangs at process exit on this machine) and is left for a rerun.

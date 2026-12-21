@@ -1,0 +1,256 @@
+{
+  "meta": {
+    "device": "AMD Instinct MI300X VF",
+    "arch": "gfx942:sramecc+:xnack-",
+    "torch": "2.14.1+rocm7.2",
+    "hip": "7.2.53211",
+    "os": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+    "python": "3.12.3",
+    "tunableop": true,
+    "blas": "default",
+    "smi_before": "GPU: 0\n    USAGE:\n        GFX_ACTIVITY: 0 %\n        UMC_ACTIVITY: 0 %\n        GFX_BUSY_INST:\n            XCP_0: [0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %]\n        JPEG_BUSY:\n            XCP_0: [0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A]\n        VCN_BUSY:\n            XCP_0: [0 %, 0 %, 0 %, 0 %]\n    POWER:\n        SOCKET_POWER: 201 W\n        GFX_VOLTAGE: N/A\n        SOC_VOLTAGE: N/A\n        MEM_VOLTAGE: N/A\n        POWER_MANAGEMENT: ENABLED\n        UBB_POWER: N/A\n    CLOCK:\n        GFX_0:\n            CLK: 2102 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        GFX_1:\n            CLK: 2103 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        GFX_2:\n            CLK: 2109 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        GFX_3:\n            CLK: 2109 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        GFX_4:\n            CLK: 2102 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        GFX_5:\n            CLK: 2110 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        GFX_6:\n            CLK: 2097 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        GFX_7:\n            CLK: 2101 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        MEM_0:\n            CLK: 1127 MHz\n            MIN_CLK: 900 MHz\n            MAX_CLK: 1300 MHz\n            DEEP_SLEEP: DISABLED\n        VCLK_0:\n            CLK: 36 MHz\n            MIN_CLK: 914 MHz\n            MAX_CLK: 1333 MHz\n            DEEP_SLEEP: ENABLED\n        VCLK_1:\n            CLK: 36 MHz\n            MIN_CLK: 914 MHz\n            MAX_CLK: 1333 MHz\n            DEEP_SLEEP: ENABLED\n        VCLK_2:\n            CLK: 36 MHz\n            MIN_CLK: 914 MHz\n            MAX_CLK: 1333 MHz\n            DEEP_SLEEP: ENABLED\n        VCLK_3:\n            CLK: 36 MHz\n            MIN_CLK: 914 MHz\n            MAX_CLK: 1333 MHz\n            DEEP_SLEEP: ENABLED\n        DCLK_0:\n            CLK: 30 MHz\n            MIN_CLK: 711 MHz\n            MAX_CLK: 1143 MHz\n            DEEP_SLEEP: ENABLED\n        DCLK_1:\n            CLK: 30 MHz\n            MIN_CLK: 711 MHz\n            MAX_CLK: 1143 MHz\n            DEEP_SLEEP: ENABLED\n        DCLK_2:\n            CLK: 30 MHz\n            MIN_CLK: 711 MHz\n            MAX_CLK: 1143 MHz\n            DEEP_SLEEP: ENABLED\n        DCLK_3:\n            CLK: 30 MHz\n            MIN_CLK: 711 MHz\n            MAX_CLK: 1143 MHz\n            DEEP_SLEEP: ENABLED\n        SOCCLK_0:\n            CLK: 1033 MHz\n            MIN_CLK: 889 MHz\n            MAX_CLK: 1143 MHz\n            DEEP_SLEEP: DISABLED\n    TEMPERATURE:\n        EDGE: N/A\n        HOTSPOT: 38 \u00b0C\n        MEM: 34 \u00b0C\n        HBM_STACKS: [N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A]\n        MID: [N/A, N/A]\n        AID: [N/A, N/A]\n        XCD:\n            XCP_0: [N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A]\n    PCIE:\n        WIDTH: 16\n        SPEED: 32 GT/s\n        BANDWIDTH: 32 Mb/s\n        REPLAY_COUNT: 1\n        L0_TO_RECOVERY_COUNT: 6\n        REPLAY_ROLL_OVER_COUNT: 0\n        NAK_SENT_COUNT: 0\n        NAK_RECEIVED_COUNT: 1\n        CURRENT_BANDWIDTH_SENT: N/A\n        CURRENT_BANDWIDTH_RECEIVED: N/A\n        MAX_PACKET_SIZE: N/A\n        LC_PERF_OTHER_END_RECOVERY_COUNT: 6\n    ECC:\n        TOTAL_CORRECTABLE_COUNT: 0\n        TOTAL_UNCORRECTABLE_COUNT: 0\n        TOTAL_DEFERRED_COUNT: 0\n        CACHE_CORRECTABLE_COUNT: 0\n        CACHE_UNCORRECTABLE_COUNT: 0\n    ECC_BLOCKS:\n        UMC:\n            CORRECTABLE_COUNT: 0\n            UNCORRECTABLE_COUNT: 0\n            DEFERRED_COUNT: 0\n        SDMA:\n            CORRECTABLE_COUNT: 0\n            UNCORRECTABLE_COUNT: 0\n            DEFERRED_COUNT: 0\n        GFX:\n            CORRECTABLE_COUNT: 0\n            UNCORRECTABLE_COUNT: 0\n            DEFERRED_COUNT: 0\n        MMHUB:\n            CORRECTABLE_COUNT: 0\n            UNCORRECTABLE_COUNT: 0\n            DEFERRED_COUNT: 0\n        PCIE_BIF:\n            CORRECTABLE_COUNT: 0\n            UNCORRECTABLE_COUNT: 0\n            DEFERRED_COUNT: 0\n        HDP:\n            CORRECTABLE_COUNT: N/A\n            UNCORRECTABLE_COUNT: N/A\n            DEFERRED_COUNT: N/A\n        XGMI_WAFL:\n            CORRECTABLE_COUNT: N/A\n            UNCORRECTABLE_COUNT: N/A\n            DEFERRED_COUNT: N/A\n    VOLTAGE:\n        VDDBOARD: 52956 mV\n    MEM_USAGE:\n        TOTAL_VRAM: 196288 MB\n        USED_VRAM: 83722 MB\n        FREE_VRAM: 112566 MB\n        TOTAL_VISIBLE_VRAM: 196288 MB\n        USED_VISIBLE_VRAM: 83722 MB\n        FREE_VISIBLE_VRAM: 112566 MB\n        TOTAL_GTT: 120805 MB\n        USED_GTT: 30 MB\n        FREE_GTT: 120775 MB\n\n",
+    "smi_after": "GPU: 0\n    USAGE:\n        GFX_ACTIVITY: 52 %\n        UMC_ACTIVITY: 0 %\n        GFX_BUSY_INST:\n            XCP_0: [52 %, 52 %, 52 %, 52 %, 52 %, 52 %, 52 %, 52 %]\n        JPEG_BUSY:\n            XCP_0: [0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, 0 %, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A]\n        VCN_BUSY:\n            XCP_0: [0 %, 0 %, 0 %, 0 %]\n    POWER:\n        SOCKET_POWER: 261 W\n        GFX_VOLTAGE: N/A\n        SOC_VOLTAGE: N/A\n        MEM_VOLTAGE: N/A\n        POWER_MANAGEMENT: ENABLED\n        UBB_POWER: N/A\n    CLOCK:\n        GFX_0:\n            CLK: 2098 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        GFX_1:\n            CLK: 2100 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        GFX_2:\n            CLK: 2106 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        GFX_3:\n            CLK: 2105 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        GFX_4:\n            CLK: 2099 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        GFX_5:\n            CLK: 2105 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        GFX_6:\n            CLK: 2095 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        GFX_7:\n            CLK: 2095 MHz\n            MIN_CLK: 500 MHz\n            MAX_CLK: 2100 MHz\n            CLK_LOCKED: DISABLED\n            DEEP_SLEEP: DISABLED\n        MEM_0:\n            CLK: 1300 MHz\n            MIN_CLK: 900 MHz\n            MAX_CLK: 1300 MHz\n            DEEP_SLEEP: DISABLED\n        VCLK_0:\n            CLK: 42 MHz\n            MIN_CLK: 914 MHz\n            MAX_CLK: 1333 MHz\n            DEEP_SLEEP: ENABLED\n        VCLK_1:\n            CLK: 42 MHz\n            MIN_CLK: 914 MHz\n            MAX_CLK: 1333 MHz\n            DEEP_SLEEP: ENABLED\n        VCLK_2:\n            CLK: 42 MHz\n            MIN_CLK: 914 MHz\n            MAX_CLK: 1333 MHz\n            DEEP_SLEEP: ENABLED\n        VCLK_3:\n            CLK: 42 MHz\n            MIN_CLK: 914 MHz\n            MAX_CLK: 1333 MHz\n            DEEP_SLEEP: ENABLED\n        DCLK_0:\n            CLK: 36 MHz\n            MIN_CLK: 711 MHz\n            MAX_CLK: 1143 MHz\n            DEEP_SLEEP: ENABLED\n        DCLK_1:\n            CLK: 36 MHz\n            MIN_CLK: 711 MHz\n            MAX_CLK: 1143 MHz\n            DEEP_SLEEP: ENABLED\n        DCLK_2:\n            CLK: 36 MHz\n            MIN_CLK: 711 MHz\n            MAX_CLK: 1143 MHz\n            DEEP_SLEEP: ENABLED\n        DCLK_3:\n            CLK: 36 MHz\n            MIN_CLK: 711 MHz\n            MAX_CLK: 1143 MHz\n            DEEP_SLEEP: ENABLED\n        FCLK_0:\n            CLK: 1800 MHz\n            MIN_CLK: 1300 MHz\n            MAX_CLK: 1800 MHz\n            DEEP_SLEEP: DISABLED\n        SOCCLK_0:\n            CLK: 1143 MHz\n            MIN_CLK: 889 MHz\n            MAX_CLK: 1143 MHz\n            DEEP_SLEEP: DISABLED\n    TEMPERATURE:\n        EDGE: N/A\n        HOTSPOT: 44 \u00b0C\n        MEM: 40 \u00b0C\n        HBM_STACKS: [N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A]\n        MID: [N/A, N/A]\n        AID: [N/A, N/A]\n        XCD:\n            XCP_0: [N/A, N/A, N/A, N/A, N/A, N/A, N/A, N/A]\n    PCIE:\n        WIDTH: 16\n        SPEED: 32 GT/s\n        BANDWIDTH: 18 Mb/s\n        REPLAY_COUNT: 1\n        L0_TO_RECOVERY_COUNT: 6\n        REPLAY_ROLL_OVER_COUNT: 0\n        NAK_SENT_COUNT: 0\n        NAK_RECEIVED_COUNT: 1\n        CURRENT_BANDWIDTH_SENT: N/A\n        CURRENT_BANDWIDTH_RECEIVED: N/A\n        MAX_PACKET_SIZE: N/A\n        LC_PERF_OTHER_END_RECOVERY_COUNT: 6\n    ECC:\n        TOTAL_CORRECTABLE_COUNT: 0\n        TOTAL_UNCORRECTABLE_COUNT: 0\n        TOTAL_DEFERRED_COUNT: 0\n        CACHE_CORRECTABLE_COUNT: 0\n        CACHE_UNCORRECTABLE_COUNT: 0\n    ECC_BLOCKS:\n        UMC:\n            CORRECTABLE_COUNT: 0\n            UNCORRECTABLE_COUNT: 0\n            DEFERRED_COUNT: 0\n        SDMA:\n            CORRECTABLE_COUNT: 0\n            UNCORRECTABLE_COUNT: 0\n            DEFERRED_COUNT: 0\n        GFX:\n            CORRECTABLE_COUNT: 0\n            UNCORRECTABLE_COUNT: 0\n            DEFERRED_COUNT: 0\n        MMHUB:\n            CORRECTABLE_COUNT: 0\n            UNCORRECTABLE_COUNT: 0\n            DEFERRED_COUNT: 0\n        PCIE_BIF:\n            CORRECTABLE_COUNT: 0\n            UNCORRECTABLE_COUNT: 0\n            DEFERRED_COUNT: 0\n        HDP:\n            CORRECTABLE_COUNT: N/A\n            UNCORRECTABLE_COUNT: N/A\n            DEFERRED_COUNT: N/A\n        XGMI_WAFL:\n            CORRECTABLE_COUNT: N/A\n            UNCORRECTABLE_COUNT: N/A\n            DEFERRED_COUNT: N/A\n    VOLTAGE:\n        VDDBOARD: 52956 mV\n    MEM_USAGE:\n        TOTAL_VRAM: 196288 MB\n        USED_VRAM: 87611 MB\n        FREE_VRAM: 108677 MB\n        TOTAL_VISIBLE_VRAM: 196288 MB\n        USED_VISIBLE_VRAM: 87611 MB\n        FREE_VISIBLE_VRAM: 108677 MB\n        TOTAL_GTT: 120805 MB\n        USED_GTT: 284 MB\n        FREE_GTT: 120521 MB\n\n"
+  },
+  "results": [
+    {
+      "dtype": "fp16",
+      "m": 1024,
+      "n": 1024,
+      "k": 1024,
+      "ms": 0.019284000620245934,
+      "tflops": 111.36089913549343
+    },
+    {
+      "dtype": "fp16",
+      "m": 2048,
+      "n": 2048,
+      "k": 2048,
+      "ms": 0.05704899877309799,
+      "tflops": 301.1423434849366
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "ms": 0.27285999059677124,
+      "tflops": 503.69771387665776
+    },
+    {
+      "dtype": "fp16",
+      "m": 8192,
+      "n": 8192,
+      "k": 8192,
+      "ms": 1.6897590160369873,
+      "tflops": 650.6913810436106
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "ms": 0.5883769989013672,
+      "tflops": 627.7729893345457
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "ms": 0.5927469730377197,
+      "tflops": 623.1447890202809
+    },
+    {
+      "dtype": "fp16",
+      "m": 2048,
+      "n": 8192,
+      "k": 8192,
+      "ms": 0.4418039917945862,
+      "tflops": 622.1716237272085
+    },
+    {
+      "dtype": "fp16",
+      "m": 8192,
+      "n": 8192,
+      "k": 2048,
+      "ms": 0.4656679928302765,
+      "tflops": 590.2873102214385
+    },
+    {
+      "dtype": "fp16",
+      "m": 16,
+      "n": 4096,
+      "k": 4096,
+      "ms": 0.029146000742912292,
+      "tflops": 18.420054152045406
+    },
+    {
+      "dtype": "fp16",
+      "m": 1,
+      "n": 4096,
+      "k": 4096,
+      "ms": 0.02706100046634674,
+      "tflops": 1.239955338743981
+    },
+    {
+      "dtype": "bf16",
+      "m": 1024,
+      "n": 1024,
+      "k": 1024,
+      "ms": 0.019123999401926994,
+      "tflops": 112.29260171298753
+    },
+    {
+      "dtype": "bf16",
+      "m": 2048,
+      "n": 2048,
+      "k": 2048,
+      "ms": 0.05524599924683571,
+      "tflops": 310.9703764654777
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "ms": 0.2586680054664612,
+      "tflops": 531.333410269096
+    },
+    {
+      "dtype": "bf16",
+      "m": 8192,
+      "n": 8192,
+      "k": 8192,
+      "ms": 1.5852019786834717,
+      "tflops": 693.6098002408229
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "ms": 0.5797179937362671,
+      "tflops": 637.1497718665557
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "ms": 0.5717790126800537,
+      "tflops": 645.9964064170438
+    },
+    {
+      "dtype": "bf16",
+      "m": 2048,
+      "n": 8192,
+      "k": 8192,
+      "ms": 0.4593240022659302,
+      "tflops": 598.440111093643
+    },
+    {
+      "dtype": "bf16",
+      "m": 8192,
+      "n": 8192,
+      "k": 2048,
+      "ms": 0.42688998579978943,
+      "tflops": 643.908070199888
+    },
+    {
+      "dtype": "bf16",
+      "m": 16,
+      "n": 4096,
+      "k": 4096,
+      "ms": 0.029025999829173088,
+      "tflops": 18.496207371310202
+    },
+    {
+      "dtype": "bf16",
+      "m": 1,
+      "n": 4096,
+      "k": 4096,
+      "ms": 0.02638000063598156,
+      "tflops": 1.2719647911695924
+    },
+    {
+      "dtype": "fp32",
+      "m": 1024,
+      "n": 1024,
+      "k": 1024,
+      "ms": 0.03896800056099892,
+      "tflops": 55.108900048346506
+    },
+    {
+      "dtype": "fp32",
+      "m": 2048,
+      "n": 2048,
+      "k": 2048,
+      "ms": 0.20915499329566956,
+      "tflops": 82.13941686638996
+    },
+    {
+      "dtype": "fp32",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "ms": 1.189223051071167,
+      "tflops": 115.57037458044967
+    },
+    {
+      "dtype": "fp32",
+      "m": 8192,
+      "n": 8192,
+      "k": 8192,
+      "ms": 9.136286735534668,
+      "tflops": 120.34556922338702
+    },
+    {
+      "dtype": "fp32",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "ms": 3.1887290477752686,
+      "tflops": 115.83523777716464
+    },
+    {
+      "dtype": "fp32",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "ms": 3.191253900527954,
+      "tflops": 115.74359138108463
+    },
+    {
+      "dtype": "fp32",
+      "m": 2048,
+      "n": 8192,
+      "k": 8192,
+      "ms": 2.3744781017303467,
+      "tflops": 115.7635047228648
+    },
+    {
+      "dtype": "fp32",
+      "m": 8192,
+      "n": 8192,
+      "k": 2048,
+      "ms": 2.361407995223999,
+      "tflops": 116.40424166427266
+    },
+    {
+      "dtype": "fp32",
+      "m": 16,
+      "n": 4096,
+      "k": 4096,
+      "ms": 0.04325899854302406,
+      "tflops": 12.410618139161146
+    },
+    {
+      "dtype": "fp32",
+      "m": 1,
+      "n": 4096,
+      "k": 4096,
+      "ms": 0.03519999980926514,
+      "tflops": 0.9532509142561983
+    }
+  ]
+}

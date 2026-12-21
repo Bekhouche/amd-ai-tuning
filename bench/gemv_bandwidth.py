@@ -1,0 +1,179 @@
+"""Batch-1 FP16 GEMV bandwidth: how close does LLM decode get to peak memory bandwidth?
+
+At batch 1 a linear layer is y = W x with W [N, K]: every weight byte is read once
+per token and used for 2 FLOPs, so the right unit is GB/s, not TFLOPS. Two modes:
+
+  hot       the same W every call. If W fits in the Infinity Cache (96 MB on the
+            RX 7900 XTX) this measures the cache, not GDDR6.
+  rotating  a pool of distinct W copies, at least --pool-mb in total, used in turn,
+            so each call reads W from DRAM, as in real decode across layers.
+
+Backends: torch.matmul (whatever BLAS torch picks; on Windows the choice cannot be
+forced, preferred_blas_library is ignored there) and a hand-written HIP kernel
+(gemv_gfx11.hip, launched through the HIP module API).
+
+Timing: wall clock, not HIP events. On Windows, events around single short kernels
+gave negative and 1 us readings. Two numbers per case:
+  graph  the calls are captured in a HIP graph and replayed, so CPU launch cost is
+         removed: this is the kernel's own bandwidth.
+  eager  the same calls launched one by one from Python: what a plain decode loop sees.
+A device-to-device copy gives the practical DRAM ceiling.
+
+    python gemv_bandwidth.py --hsaco build/<host>/gemv_gfx1100.hsaco --peak-gbs 960 \
+        --json ../results/gemv_<card>_<os>.json
+"""
+import argparse
+import ctypes as C
+import json
+import math
+import os
+import platform
+import statistics
+import sys
+import time
+
+import torch
+import torch.nn.functional as F
+
+ap = argparse.ArgumentParser()
+ap.add_argument("--hsaco", help="code object from gemv_gfx11.hip; omit to skip the HIP kernel")
+ap.add_argument("--peak-gbs", type=float, default=960.0, help="spec DRAM bandwidth, for the %% column")
+ap.add_argument("--pool-mb", type=int, default=2048, help="rotating pool size, well above the last-level cache")
+ap.add_argument("--seconds", type=float, default=0.3, help="target wall time per measurement")
+ap.add_argument("--reps", type=int, default=5)
+ap.add_argument("--shapes", nargs="+", metavar="N,K")
+ap.add_argument("--json")
+a = ap.parse_args()
+
+# Llama-3-8B decode layers (N = out, K = in: qkv, o, gate/up, down, gate+up fused, lm_head)
+# plus a K=4096 ladder across the 96 MB cache.
+SHAPES = [(1024, 4096), (4096, 4096), (6144, 4096), (14336, 4096), (4096, 14336),
+          (28672, 4096), (65536, 4096), (128256, 4096)]
+if a.shapes:
+    SHAPES = [tuple(int(v) for v in s.split(",")) for s in a.shapes]
+
+
+def load_hip():
+    for n in (["amdhip64_7.dll", "amdhip64_6.dll"] if os.name == "nt" else ["libamdhip64.so"]):
+        try:
+            return C.CDLL(n)
+        except OSError:
+            continue
+    sys.exit("could not load the HIP runtime")
+
+
+def hip_kernel(path):
+    hip = load_hip()
+    mod, fn = C.c_void_p(), C.c_void_p()
+    for err, what in ((hip.hipModuleLoad(C.byref(mod), os.path.abspath(path).encode()), "hipModuleLoad"),
+                      (hip.hipModuleGetFunction(C.byref(fn), mod, b"gemv_f16"), "get gemv_f16")):
+        if err:
+            sys.exit(f"{what} failed with HIP error {err}")
+
+    def run(W, x, y):
+        n, k = W.shape
+        pw, px, py = C.c_void_p(W.data_ptr()), C.c_void_p(x.data_ptr()), C.c_void_p(y.data_ptr())
+        cn, ck8 = C.c_int(n), C.c_int(k // 8)
+        args = (C.c_void_p * 5)(*(C.addressof(v) for v in (pw, px, py, cn, ck8)))
+        # Current stream at call time, so graph capture on a side stream records the launch.
+        stream = C.c_void_p(torch.cuda.current_stream().cuda_stream)
+        err = hip.hipModuleLaunchKernel(fn, (n + 7) // 8, 1, 1, 256, 1, 1, 0, stream, args, None)
+        if err:
+            sys.exit(f"launch failed with HIP error {err}")
+    return run
+
+
+def wall_per_call(fn, calls_per_fn):
+    """Median wall seconds per call over --reps runs of fn(); fn issues calls_per_fn calls."""
+    fn(); torch.cuda.synchronize()
+    t0 = time.perf_counter(); fn(); torch.cuda.synchronize()
+    loops = max(1, int(a.seconds / max(time.perf_counter() - t0, 1e-6)))
+    out = []
+    for _ in range(a.reps):
+        t0 = time.perf_counter()
+        for _ in range(loops):
+            fn()
+        torch.cuda.synchronize()
+        out.append((time.perf_counter() - t0) / (loops * calls_per_fn))
+    return statistics.median(out)
+
+
+def measure(call, pool, side):
+    """(graph, eager) seconds per call, cycling through pool."""
+    per = max(len(pool), 32)
+
+    def body():
+        for i in range(per):
+            call(*pool[i % len(pool)])
+
+    eager = wall_per_call(body, per)
+    side.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(side):
+        body(); torch.cuda.synchronize()
+        g = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(g, stream=side):
+            body()
+    graph = wall_per_call(g.replay, per)
+    del g
+    return graph, eager
+
+
+def main():
+    p = torch.cuda.get_device_properties(0)
+    print(f"device: {p.name} ({p.gcnArchName}), torch {torch.__version__}, HIP {torch.version.hip}, {platform.system()}")
+    hipk = hip_kernel(a.hsaco) if a.hsaco else None
+    side = torch.cuda.Stream()
+
+    src = torch.empty(a.pool_mb * 2**20 // 2, dtype=torch.float16, device="cuda").normal_()
+    dst = torch.empty_like(src)
+    copy_s = wall_per_call(lambda: dst.copy_(src), 1)
+    copy_gbs = 2 * src.numel() * 2 / copy_s / 1e9  # read + write
+    del src, dst
+    torch.cuda.empty_cache()
+    print(f"device copy {a.pool_mb} MB: {copy_gbs:.0f} GB/s ({100 * copy_gbs / a.peak_gbs:.0f}% of {a.peak_gbs:.0f})\n")
+
+    backends = ["torch"] + (["hip"] if hipk else [])
+    rows = []
+    hdr = "".join(f"{b + ' ' + t:>13s}" for b in backends for t in ("graph", "eager"))
+    print(f"{'N':>7s}{'K':>7s}{'W MB':>7s}  {'mode':9s}{hdr}   GB/s (% of peak)")
+    for n, k in SHAPES:
+        wbytes = n * k * 2
+        bytes_call = wbytes + 2 * k + 2 * n
+        gen = torch.Generator(device="cuda").manual_seed(0)
+        x = torch.randn(1, k, device="cuda", dtype=torch.float16, generator=gen)
+        copies = max(2, math.ceil(a.pool_mb * 2**20 / wbytes))
+        Ws = [torch.randn(n, k, device="cuda", dtype=torch.float16, generator=gen) * 0.02 for _ in range(copies)]
+        ys = [torch.empty(n, device="cuda", dtype=torch.float16) for _ in range(copies)]
+
+        calls = {"torch": lambda W, y: torch.matmul(x, W.t(), out=y.view(1, -1))}
+        if hipk:
+            calls["hip"] = lambda W, y: hipk(W, x, y)
+            hipk(Ws[0], x, ys[0]); torch.cuda.synchronize()
+            ref = F.linear(x.float(), Ws[0].float()).squeeze(0)
+            err = (ys[0].float() - ref).abs().max().item() / ref.abs().max().item()
+            assert err < 1e-2, f"HIP GEMV mismatch at {n}x{k}: rel err {err:.3g}"
+
+        for mode in ("hot", "rotating"):
+            pool = [(Ws[0], ys[0])] if mode == "hot" else list(zip(Ws, ys))
+            res, cells = {}, ""
+            for b in backends:
+                g, e = measure(calls[b], pool, side)
+                res[b] = {t: {"us": s * 1e6, "gbs": bytes_call / s / 1e9, "pct_peak": 100 * bytes_call / s / 1e9 / a.peak_gbs}
+                          for t, s in (("graph", g), ("eager", e))}
+                cells += "".join(f"{res[b][t]['gbs']:7.0f} ({res[b][t]['pct_peak']:3.0f}%)" for t in ("graph", "eager"))
+            print(f"{n:7d}{k:7d}{wbytes / 2**20:7.0f}  {mode:9s}{cells}")
+            rows.append({"n": n, "k": k, "weight_mb": wbytes / 2**20, "mode": mode, "pool_copies": len(pool), "results": res})
+        del Ws, ys, calls
+        torch.cuda.empty_cache()
+
+    meta = {"device": p.name, "arch": p.gcnArchName, "torch": torch.__version__, "hip": torch.version.hip,
+            "os": platform.platform(), "python": sys.version.split()[0], "peak_gbs": a.peak_gbs,
+            "pool_mb": a.pool_mb, "seconds": a.seconds, "reps": a.reps, "copy_gbs": copy_gbs,
+            "note": "GB/s = (W + x + y bytes) / median wall time per call; graph = HIP graph replay, eager = Python launches"}
+    if a.json:
+        with open(a.json, "w") as f:
+            json.dump({"meta": meta, "results": rows}, f, indent=2)
+
+
+if __name__ == "__main__":
+    main()

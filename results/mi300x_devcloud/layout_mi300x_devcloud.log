@@ -1,0 +1,38 @@
+USDT:2026-12-15 13:25:16 69153:69153 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-15 13:25:16 69153:69153 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-15 13:25:17 69153:69153 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-15 13:25:17 69153:69153 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-15 13:25:18 69153:69153 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-15 13:25:18 69153:69153 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-15 13:25:18 69153:69153 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-15 13:25:18 69153:69153 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-15 13:25:18 69153:69153 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-15 13:25:18 69153:69153 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-15 13:25:18 69153:69153 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-15 13:25:18 69153:69153 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-15 13:25:19 69153:69153 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-15 13:25:19 69153:69153 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-15 13:25:19 69153:69153 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-15 13:25:19 69153:69153 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-15 13:25:19 69153:69153 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-15 13:25:19 69153:69153 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-15 13:25:19 69153:69153 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-15 13:25:19 69153:69153 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-15 13:25:19 69153:69153 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-15 13:25:19 69153:69153 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-12-15 13:25:20 69153:69153 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-12-15 13:25:20 69153:69153 SyncActivityProfilerHandler.cpp:46] profiler_stop
+AMD Instinct MI300X VF (gfx942:sramecc+:xnack-), torch 2.14.1+rocm7.2, TunableOp off
+
+fp16 4096x4096x11008 x @ w (w: KxN)       1.082 ms   341.2 TFLOPS  Cijk_Ailk_Bljk_HHS_BH_Bias_HA_S_SAV_UserArgs_MT256x224x64_MI16x16x1_SN_LDSB1_AFC1_AFEM1_AF
+fp16 4096x4096x11008 F.linear (W: NxK)    0.612 ms   603.6 TFLOPS  Cijk_Alik_Bljk_HHS_BH_Bias_HA_S_SAV_UserArgs_MT256x224x64_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AF
+fp16 4096x11008x4096 x @ w (w: KxN)       0.669 ms   552.2 TFLOPS  Cijk_Ailk_Bljk_HHS_BH_Bias_HA_S_SAV_UserArgs_MT512x160x32_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AF
+fp16 4096x11008x4096 F.linear (W: NxK)    0.676 ms   546.0 TFLOPS  Cijk_Alik_Bljk_HHS_BH_Bias_HA_S_SAV_UserArgs_MT256x160x64_MI16x16x1_SN_LDSB1_AFC1_AFEM1_AF
+fp16 4096x4096x4096 x @ w (w: KxN)       0.271 ms   506.3 TFLOPS  Cijk_Ailk_Bljk_HHS_BH_UserArgs_MT256x224x64_MI16x16x1_SN_LDSB1_AFC0_AFEM8_AFEM8_ASEM32_CLR
+fp16 4096x4096x4096 F.linear (W: NxK)    0.284 ms   483.1 TFLOPS  Cijk_Alik_Bljk_HHS_BH_UserArgs_MT256x224x64_MI16x16x1_SN_LDSB1_AFC0_AFEM8_AFEM8_ASEM32_CLR
+bf16 4096x4096x11008 x @ w (w: KxN)       0.563 ms   655.6 TFLOPS  Cijk_Ailk_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT512x112x64_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AF
+bf16 4096x4096x11008 F.linear (W: NxK)    0.585 ms   631.2 TFLOPS  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x224x64_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AF
+bf16 4096x11008x4096 x @ w (w: KxN)       0.643 ms   574.7 TFLOPS  Cijk_Ailk_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT512x160x32_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AF
+bf16 4096x11008x4096 F.linear (W: NxK)    0.617 ms   599.1 TFLOPS  Cijk_Alik_Bljk_BBS_BH_Bias_HA_S_SAV_UserArgs_MT256x160x64_MI16x16x1_SN_LDSB1_AFC1_AFEM1_AF
+bf16 4096x4096x4096 x @ w (w: KxN)       0.262 ms   524.5 TFLOPS  Cijk_Ailk_Bljk_BBS_BH_UserArgs_MT256x224x64_MI16x16x1_SN_LDSB1_AFC0_AFEM8_AFEM8_ASEM32_CLR
+bf16 4096x4096x4096 F.linear (W: NxK)    0.244 ms   563.6 TFLOPS  Cijk_Alik_Bljk_BBS_BH_UserArgs_MT256x224x64_MI16x16x1_SN_LDSB1_AFC0_AFEM8_AFEM8_ASEM32_CLR

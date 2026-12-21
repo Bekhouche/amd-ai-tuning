@@ -1,0 +1,132 @@
+{
+  "meta": {
+    "device": "AMD Radeon RX 7900 XTX",
+    "arch": "gfx1100",
+    "torch": "2.9.1+rocm7.2.1",
+    "hip": "7.2.53211-158bd99533",
+    "os": "Windows-11-10.0.26300-SP0",
+    "tunableop": false
+  },
+  "results": [
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "case": "x @ w (w: KxN)",
+      "ms": 16.28112030029297,
+      "tflops": 22.686840993942745,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "case": "F.linear (W: NxK)",
+      "ms": 79.54358673095703,
+      "tflops": 4.643582250135679,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "case": "x @ w (w: KxN)",
+      "ms": 29.687000274658203,
+      "tflops": 12.442051539013322,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "case": "F.linear (W: NxK)",
+      "ms": 7.78331995010376,
+      "tflops": 47.45625129429196,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "case": "x @ w (w: KxN)",
+      "ms": 1.4013400077819824,
+      "tflops": 98.07680699100007,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "fp16",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "case": "F.linear (W: NxK)",
+      "ms": 2.30253005027771,
+      "tflops": 59.690405975558654,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "case": "x @ w (w: KxN)",
+      "ms": 15.231619834899902,
+      "tflops": 24.250026685256184,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 4096,
+      "k": 11008,
+      "case": "F.linear (W: NxK)",
+      "ms": 13.699640274047852,
+      "tflops": 26.961816519789725,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "case": "x @ w (w: KxN)",
+      "ms": 6.238420009613037,
+      "tflops": 59.20845132049893,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 11008,
+      "k": 4096,
+      "case": "F.linear (W: NxK)",
+      "ms": 10.296699523925781,
+      "tflops": 35.87238673885017,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "case": "x @ w (w: KxN)",
+      "ms": 2.343319892883301,
+      "tflops": 58.65138340241307,
+      "kernel": "? (AssertionError)"
+    },
+    {
+      "dtype": "bf16",
+      "m": 4096,
+      "n": 4096,
+      "k": 4096,
+      "case": "F.linear (W: NxK)",
+      "ms": 3.808259963989258,
+      "tflops": 36.08969838498863,
+      "kernel": "? (AssertionError)"
+    }
+  ]
+}
