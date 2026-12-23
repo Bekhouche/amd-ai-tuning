@@ -1,0 +1,5 @@
+device: AMD Radeon RX 7900 XTX (gfx1100), torch 2.9.1+rocm7.2.1; 32 layers, 15.01 GB of weights read per token; TunableOp off
+eager:  34.31 ms/token,  29.1 tok/s,   438 GB/s of weights
+graph:  28.74 ms/token,  34.8 tok/s,   522 GB/s of weights
+graph vs eager max |logit diff| on the same step: 0
+graph speed-up: 1.19x

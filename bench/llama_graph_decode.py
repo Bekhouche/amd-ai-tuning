@@ -25,6 +25,8 @@ ap.add_argument("--steps", type=int, default=128, help="decode steps per timed r
 ap.add_argument("--reps", type=int, default=5)
 ap.add_argument("--tunableop", action="store_true")
 ap.add_argument("--tunableop-file", default="tunableop_llama8b_graph.csv")
+ap.add_argument("--pad-elems", type=int, default=0,
+                help="pad each weight row stride by this many elements (vLLM does 64 on gfx11 to stop cache aliasing)")
 ap.add_argument("--json")
 a = ap.parse_args()
 
@@ -41,7 +43,7 @@ dev, dt = "cuda", torch.float16
 
 
 def w(n, k):
-    return (torch.randn(n, k, device=dev, dtype=dt) * 0.02)
+    return (torch.randn(n, k + a.pad_elems, device=dev, dtype=dt) * 0.02)[:, :k]
 
 
 class Model:
@@ -147,7 +149,7 @@ def main():
     if a.json:
         with open(a.json, "w") as f:
             json.dump(dict(device=p.name, arch=p.gcnArchName, torch=torch.__version__, os=platform.platform(),
-                           layers=a.layers, ctx=a.ctx, steps=a.steps, reps=a.reps, tunableop=a.tunableop,
+                           layers=a.layers, ctx=a.ctx, pad_elems=a.pad_elems, steps=a.steps, reps=a.reps, tunableop=a.tunableop,
                            weight_gb=gb, logit_diff=diff, **res), f, indent=1)
 
 

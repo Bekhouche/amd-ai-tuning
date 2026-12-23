@@ -84,3 +84,34 @@ Host time for one HF forward call to return, without synchronizing: 20.9 ms (off
 4. In brief: on this card, the default rocBLAS batch-1 GEMV costs about 30% of decode speed, TunableOp recovers it, and HF `generate()` hides the result. To see it, time the forward loop, or use a serving stack with a lighter decode loop.
 
 Raw output: `results/7900xtx_windows/llama8b_graph_7900xtx_windows*.json`, `hf_host_probe_7900xtx_windows*.json`, with logs.
+
+## 7. Row-stride padding (gfx11 cache aliasing)
+
+vLLM pads gfx11 weight rows by one 128-byte cache line when the row length in bytes is a multiple of 2048 (`maybe_pad_weight_avoid_cache_aliasing` in `vllm/model_executor/layers/utils.py`), to stop rows aliasing in the cache. Every Llama-3-8B weight meets that condition (K = 4096 and K = 14336 in FP16). `bench/gemv_bandwidth.py --pad-elems 64` and `bench/llama_graph_decode.py --pad-elems 64` read the same `[N, K]` weights through a view with row stride K + 64. Single runs on one boot; raw output: `results/7900xtx_windows/gemv_pad*_7900xtx_windows.json`, `llama8b_graph_pad64_7900xtx_windows*.json`.
+
+Batch-1 FP16 GEMV, rotating weights (DRAM), HIP graph replay, % of 960 GB/s:
+
+| Weight (N x K) | default | default + pad 64 | TunableOp | TunableOp + pad 64 |
+|---|---|---|---|---|
+| 4096 x 4096 (32 MB) | 79% | 75% | 38% (69%, 79% on reruns) | 76% |
+| 6144 x 4096 (48 MB) | 49% | 82% | 88% | 84% |
+| 14336 x 4096 (112 MB) | 48% | 85% | 89% | 86% |
+| 4096 x 14336 (112 MB) | 64% | 68% | 72% | 75% |
+| 28672 x 4096 (224 MB) | 32% | 83% | 89% | 88% |
+| 65536 x 4096 (512 MB) | 40% | 80% | 93% | 88% |
+| 128256 x 4096 (1 GB) | 50% | 79% | 85% | 82% |
+
+Llama-3-8B plain-torch decode (section 6 setup), tok/s:
+
+| Weights | eager | HIP graph |
+|---|---|---|
+| contiguous, TunableOp off | 28.9 | 28.2 |
+| pad 64, TunableOp off | 29.1 | 34.8 |
+| contiguous, TunableOp on | 37.7 | 38.6 |
+| pad 64, TunableOp on | 26.9 | 36.7 |
+
+1. With the default rocBLAS path, padding alone lifts the K = 4096 GEMVs from 32 to 50% to 79 to 85% of DRAM peak, close to TunableOp. Aliasing of the 8192-byte rows is therefore a large part of the default GEMV gap on this card.
+2. The K = 14336 down projection barely changes (64 to 68%), so its gap has another cause.
+3. End to end, padding alone gives 34.8 tok/s under graph replay (+23% over 28.2); TunableOp alone stays the fastest (38.6), and combining the two adds nothing.
+4. Eager decode does not gain from padding and gets slower with TunableOp (26.9 tok/s), while graph replay of the same work is fast. The strided weights therefore seem to add host cost per call; this is inferred, not profiled.
+5. TunableOp's choice is not stable from run to run: three tuned runs of 4096 x 4096 gave 38, 69 and 79%.

@@ -42,6 +42,8 @@ ap.add_argument("--pool-mb", type=int, default=2048, help="rotating pool size, w
 ap.add_argument("--seconds", type=float, default=0.3, help="target wall time per measurement")
 ap.add_argument("--reps", type=int, default=5)
 ap.add_argument("--shapes", nargs="+", metavar="N,K")
+ap.add_argument("--pad-elems", type=int, default=0,
+                help="pad each weight row stride by this many elements (vLLM pads gfx11 rows by 64 FP16 when K*2 %% 2048 == 0, to stop cache aliasing); the torch path then reads a strided [N, K] view and the HIP kernel is skipped")
 ap.add_argument("--json")
 a = ap.parse_args()
 
@@ -121,7 +123,7 @@ def measure(call, pool, side):
 def main():
     p = torch.cuda.get_device_properties(0)
     print(f"device: {p.name} ({p.gcnArchName}), torch {torch.__version__}, HIP {torch.version.hip}, {platform.system()}")
-    hipk = hip_kernel(a.hsaco) if a.hsaco else None
+    hipk = hip_kernel(a.hsaco) if a.hsaco and not a.pad_elems else None  # the HIP kernel assumes contiguous rows
     side = torch.cuda.Stream()
 
     src = torch.empty(a.pool_mb * 2**20 // 2, dtype=torch.float16, device="cuda").normal_()
@@ -142,7 +144,8 @@ def main():
         gen = torch.Generator(device="cuda").manual_seed(0)
         x = torch.randn(1, k, device="cuda", dtype=torch.float16, generator=gen)
         copies = max(2, math.ceil(a.pool_mb * 2**20 / wbytes))
-        Ws = [torch.randn(n, k, device="cuda", dtype=torch.float16, generator=gen) * 0.02 for _ in range(copies)]
+        Ws = [(torch.randn(n, k + a.pad_elems, device="cuda", dtype=torch.float16, generator=gen) * 0.02)[:, :k]
+              for _ in range(copies)]
         ys = [torch.empty(n, device="cuda", dtype=torch.float16) for _ in range(copies)]
 
         calls = {"torch": lambda W, y: torch.matmul(x, W.t(), out=y.view(1, -1))}
@@ -168,7 +171,7 @@ def main():
 
     meta = {"device": p.name, "arch": p.gcnArchName, "torch": torch.__version__, "hip": torch.version.hip,
             "os": platform.platform(), "python": sys.version.split()[0], "peak_gbs": a.peak_gbs,
-            "pool_mb": a.pool_mb, "seconds": a.seconds, "reps": a.reps, "copy_gbs": copy_gbs,
+            "pool_mb": a.pool_mb, "pad_elems": a.pad_elems, "seconds": a.seconds, "reps": a.reps, "copy_gbs": copy_gbs,
             "note": "GB/s = (W + x + y bytes) / median wall time per call; graph = HIP graph replay, eager = Python launches"}
     if a.json:
         with open(a.json, "w") as f:
@@ -177,3 +180,5 @@ def main():
 
 if __name__ == "__main__":
     main()
+    sys.stdout.flush()
+    os._exit(0)  # shortcut: skips interpreter teardown, which hangs on some ROCm Windows exits
