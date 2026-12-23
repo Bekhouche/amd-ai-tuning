@@ -1,0 +1,12 @@
+{
+ "device": "AMD Radeon RX 7900 XTX",
+ "torch": "2.9.1+rocm7.2.1",
+ "transformers": "5.18.0",
+ "tunableop": false,
+ "prompt": 128,
+ "steps": 64,
+ "wall_ms": 32.38158281249959,
+ "enqueue_ms_median": 20.87350000002175,
+ "wall_ms_sync_each": 34.15532031249935,
+ "enqueue_ms_median_sync_each": 22.467650000010053
+}

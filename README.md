@@ -16,7 +16,7 @@ The work therefore moves to what can actually be tuned: clocks and power, GEMM l
 5. `bench/fp32_accuracy.py`: relative error of each GEMM against an FP64 reference, to separate real FP32 from a reduced-precision mode under `allow_tf32`.
 6. `bench/layout_check.py`, `bench/layout_isolation.py`: the effect of the weight layout on FP16/BF16 GEMM speed; `layout_isolation.py` holds `torch.matmul` fixed and varies only whether the weight is a transposed view (TN) or a contiguous K x N tensor (NN).
 7. `bench/gemv_gfx11.hip` and `bench/gemv_bandwidth.py`: batch-1 FP16 GEMV (LLM decode) in GB/s, torch against a hand-written HIP kernel, with cache-resident and rotating weights, timed by HIP graph replay and by eager launches.
-8. `bench/llama_decode.py`, `bench/llama_step_cpu.py`: end-to-end decode rate of a Llama model on the GPU and on the CPU.
+8. `bench/llama_decode.py`, `bench/llama_step_cpu.py`: end-to-end decode rate of a Llama model on the GPU and on the CPU. `bench/llama_graph_decode.py`: the same layer shapes in plain torch, eager against HIP graph replay. `bench/hf_host_probe.py`: host enqueue time against wall time per HF decode step.
 9. `bench/gemm_loop.py`, `bench/smi_sample.py`: a sustained GEMM loop and an amd-smi sampler for clock, power and temperature under load.
 10. `results/`: raw JSON output, one subfolder per card (`7900xtx_windows/`, `r9700_linux/`, `mi300x_devcloud/`).
 11. `notes/`: one report per card (see the Cards table).

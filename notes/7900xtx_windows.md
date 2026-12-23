@@ -47,7 +47,7 @@ There is no rate cap on FP32 accumulation on this card: FP16 with FP32 accumulat
 2. The last two rows are bound by memory bandwidth, not by the matrix unit, which is why decode-like shapes gain nothing from a higher matrix rate.
 3. FP32 does not use WMMA on RDNA3 and stays near 25 TFLOPS.
 
-## 5. Batch-1 GEMV bandwidth (preliminary)
+## 5. Batch-1 GEMV bandwidth
 
 `bench/gemv_bandwidth.py`: one FP16 matrix-vector product per weight (the LLM decode shape), timed by HIP graph replay, reported as a fraction of the 960 GB/s DRAM peak. Rotating weights (a pool larger than the 96 MB Infinity Cache) are the case that measures DRAM, not cache. torch default against torch with TunableOp against the hand-written HIP kernel. Raw output: `results/7900xtx_windows/gemv_7900xtx_windows*.json`.
 
@@ -62,4 +62,25 @@ There is no rate cap on FP32 accumulation on this card: FP16 with FP32 accumulat
 | 128256 (1 GB) | 50% | 85% | 87% |
 
 1. Once the weight exceeds the Infinity Cache, torch default at batch 1 drops to 30 to 50% of DRAM peak. TunableOp and the HIP kernel both recover it to 85 to 92%, so the default rocBLAS path for an n=1 GEMM is the limit, not the bandwidth.
-2. This is a paused study. The end-to-end Llama-3-8B decode rate did not change with TunableOp (27.3 tok/s either way), so the GEMV gain is likely hidden behind host launch overhead in HF eager decode; that part was not measured cleanly (the CPU-enqueue probe hangs at process exit on this machine) and is left for a rerun.
+2. The end-to-end effect is in section 6.
+
+## 6. Batch-1 decode: where the GEMV gain shows
+
+Llama-3-8B shape (32 layers, random FP16 weights, 15.0 GB read per token), batch 1, 128-token prompt. Five ways of running the same decode, each with TunableOp off and on:
+
+| Decode path | TunableOp off | TunableOp on | Gain |
+|---|---|---|---|
+| HF `generate()` (`bench/llama_decode.py`) | 36.6 ms/token (27.3 tok/s) | 36.6 ms/token (27.3 tok/s) | none |
+| HF forward loop with `DynamicCache`, no sync (`bench/hf_host_probe.py`) | 32.4 ms (30.9 tok/s) | 23.7 ms (42.2 tok/s) | 1.37x |
+| Same, synchronize every step | 34.2 ms | 26.0 ms | 1.31x |
+| Plain-torch decoder, eager (`bench/llama_graph_decode.py`) | 34.6 ms (28.9 tok/s) | 26.5 ms (37.7 tok/s) | 1.30x |
+| Plain-torch decoder, HIP graph replay | 35.5 ms | 25.9 ms | 1.37x |
+
+Host time for one HF forward call to return, without synchronizing: 20.9 ms (off) and 20.5 ms (on).
+
+1. The TunableOp GEMV gain does reach the model: the HF forward pass goes from 30.9 to 42.2 tok/s, about 630 GB/s of weights against 460 before.
+2. The forward pass is GPU-bound: the host needs about 20.5 ms to enqueue a step, less than the GPU time in both cases. A HIP graph therefore changes little (the plain-torch decoder is within 3% eager or replayed; replay and eager logits match exactly).
+3. `generate()` is the exception. It stays at 36.6 ms with and without TunableOp, above both GPU times, so the limit there is its own per-step host work and synchronization, not the GEMV. This is inferred from the numbers above; `generate()` itself was not profiled.
+4. In brief: on this card, the default rocBLAS batch-1 GEMV costs about 30% of decode speed, TunableOp recovers it, and HF `generate()` hides the result. To see it, time the forward loop, or use a serving stack with a lighter decode loop.
+
+Raw output: `results/7900xtx_windows/llama8b_graph_7900xtx_windows*.json`, `hf_host_probe_7900xtx_windows*.json`, with logs.
