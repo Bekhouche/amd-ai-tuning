@@ -7,6 +7,19 @@ The first question here is whether AMD consumer cards have a similar cap.
 On the RX 7900 XTX (RDNA3), they do not: WMMA with FP32 accumulation issues at the same rate as WMMA with 16-bit accumulation.
 The work therefore moves to what can actually be tuned: clocks and power, GEMM library selection, and kernels.
 
+## Findings
+
+One line per result, with its measured effect. Each links to the section with the tables, raw files and method.
+
+1. **No FP32-accumulation cap on Radeon.** WMMA with FP32 accumulation issues at the same rate as 16-bit accumulation on RDNA3 (RX 7900 XTX, 120 TFLOPS) and RDNA4 (R9700, 165 TFLOPS). See [Cards](#cards).
+2. **MI300X FP32 is real FP32.** 115 to 120 TFLOPS at a relative error of about 1e-6 against FP64; `allow_tf32=True` gives 310 TFLOPS at 7.7e-4, and only when set on purpose. [MI300X §3](notes/mi300x_devcloud.md#3-fp32-is-it-real-fp32)
+3. **The fast weight layout flips between cards.** `F.linear` (TN) is fast on the MI300X, where `x @ w` (NN) is up to 1.8x slower; on the 7900 XTX, NN is 1.2 to 1.7x faster. [Weight layout](#weight-layout-tn-vs-nn)
+4. **The default batch-1 GEMV on the 7900 XTX reaches only 30 to 50% of DRAM bandwidth** once the weight is larger than the 96 MB Infinity Cache. On those K = 4096 shapes, TunableOp reaches 85 to 89% and a simple one-wave-per-row HIP kernel 87 to 92%. [7900 XTX §5](notes/7900xtx_windows.md#5-batch-1-gemv-bandwidth)
+5. **That gap costs about 30% of Llama-3-8B decode speed**, and HF `generate()` hides it: TunableOp gives 1.37x in a forward loop and nothing in `generate()`. [7900 XTX §6](notes/7900xtx_windows.md#6-batch-1-decode-where-the-gemv-gain-shows)
+6. **The cause is the row stride.** When the weight row stride is a multiple of 2 KB (every Llama-3-8B layer), rocBLAS runs one Tensile kernel (`MT64x64x32`) with StaggerU off, and its bandwidth halves. A 16-byte pad is enough (+30% decode on 16 layers); a larger pad can be worse, since what counts is the stride's power-of-two alignment. [7900 XTX §8](notes/7900xtx_windows.md#8-row-stride-map-which-strides-slow-the-default-gemv), [§8.3](notes/7900xtx_windows.md#83-the-kernel-behind-it-one-tensile-gemm-without-staggeru)
+7. **TunableOp results differ from run to run because it tunes with the weight in cache.** Each saved CSV replays within 1 point, but three tuning runs gave 51 to 79% on 4096 x 4096. With `PYTORCH_TUNABLEOP_ROTATING_BUFFER_SIZE` above the cache size, the runs agree within 1 point. [7900 XTX §9](notes/7900xtx_windows.md#9-tunableop-why-tuned-runs-differ-and-how-to-make-them-stable)
+8. **Kernel names on Windows.** The torch profiler shows only aten ops there; `bench/hip_kernel_log.py` reads the kernel name from the HIP runtime log.
+
 ## Contents
 
 1. `bench/wmma_gfx11.hip`, `bench/wmma_gfx12.hip`: WMMA kernels for RDNA3 (gfx11) and RDNA4 (gfx12), one per data type and accumulator precision, with a cycle-counter variant of each.
@@ -89,7 +102,8 @@ On the MI300X this is why one FP16 shape (4096 x 4096 x 11008) reads 349 TFLOPS 
 1. R9700 FP32: find out why the default heuristic picks the `MT8x8x16` kernel from 4608 up (heuristic or gfx1201 solution tables), for example with the rocBLAS and hipBLASLt logs, and check whether a newer torch or ROCm fixes it.
 2. Write the MFMA cycle kernel for CDNA (`bench/mfma_gfx9.hip`, not written yet) to get the MI300X matrix-unit peak, as the WMMA kernels do for RDNA.
 3. Repeat the 7900 XTX GEMM sweep with TunableOp, and on Linux with clock and power logged.
-4. Measure what can be changed: power limit and undervolting, PyTorch TunableOp, and attention kernels.
+4. Measure what can be changed: power limit and undervolting, and attention kernels.
+5. Repeat the row-stride map on RDNA4 (R9700), since vLLM pads only gfx11 rows.
 
 ## Acknowledgment
 
