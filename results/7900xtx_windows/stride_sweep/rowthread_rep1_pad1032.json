@@ -1,0 +1,91 @@
+{
+  "meta": {
+    "device": "AMD Radeon RX 7900 XTX",
+    "arch": "gfx1100",
+    "torch": "2.9.1+rocm7.2.1",
+    "hip": "7.2.53211-158bd99533",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.13",
+    "peak_gbs": 960.0,
+    "pool_mb": 2048,
+    "pad_elems": 1032,
+    "modes": [
+      "rotating"
+    ],
+    "dtype": "float16",
+    "hip_kernel": "gemv_f16_rowthread",
+    "splits": 8,
+    "seconds": 0.3,
+    "reps": 5,
+    "copy_gbs": 696.0767061357718,
+    "note": "GB/s = (W + x + y bytes) / median wall time per call; graph = HIP graph replay, eager = Python launches"
+  },
+  "results": [
+    {
+      "n": 14336,
+      "k": 4096,
+      "weight_mb": 112.0,
+      "mode": "rotating",
+      "pool_copies": 19,
+      "results": {
+        "torch": {
+          "graph": {
+            "us": 161.09279890177118,
+            "gbs": 729.2528083246827,
+            "pct_peak": 75.9638342004878
+          },
+          "eager": {
+            "us": 183.53194444797634,
+            "gbs": 640.0922539852453,
+            "pct_peak": 66.67627645679639
+          }
+        },
+        "hip": {
+          "graph": {
+            "us": 390.7368055580365,
+            "gbs": 300.656028121597,
+            "pct_peak": 31.318336262666357
+          },
+          "eager": {
+            "us": 439.19999999438323,
+            "gbs": 267.4803643021457,
+            "pct_peak": 27.862537948140176
+          }
+        }
+      }
+    },
+    {
+      "n": 14336,
+      "k": 2048,
+      "weight_mb": 56.0,
+      "mode": "rotating",
+      "pool_copies": 37,
+      "results": {
+        "torch": {
+          "graph": {
+            "us": 82.44156094842143,
+            "gbs": 712.6626828033753,
+            "pct_peak": 74.23569612535161
+          },
+          "eager": {
+            "us": 87.80259459682212,
+            "gbs": 669.1490640998264,
+            "pct_peak": 69.70302751039858
+          }
+        },
+        "hip": {
+          "graph": {
+            "us": 197.8869594569079,
+            "gbs": 296.90194928076664,
+            "pct_peak": 30.927286383413197
+          },
+          "eager": {
+            "us": 221.26365576830665,
+            "gbs": 265.5340019398507,
+            "pct_peak": 27.659791868734448
+          }
+        }
+      }
+    }
+  ]
+}

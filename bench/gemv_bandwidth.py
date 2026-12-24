@@ -44,6 +44,9 @@ ap.add_argument("--reps", type=int, default=5)
 ap.add_argument("--shapes", nargs="+", metavar="N,K")
 ap.add_argument("--pad-elems", type=int, default=0,
                 help="pad each weight row stride by this many elements (vLLM pads gfx11 rows by 64 FP16 when K*2 %% 2048 == 0, to stop cache aliasing); the torch path and the HIP kernel then read a strided [N, K] view; must be a multiple of 8")
+ap.add_argument("--dtype", default="float16", choices=["float16", "bfloat16"], help="torch path only; the HIP kernels are FP16")
+ap.add_argument("--hip-kernel", default="gemv_f16", choices=["gemv_f16", "gemv_f16_rowthread"], help="gemv_f16: one wave per row; gemv_f16_rowthread: one thread per row, K split --splits ways (stride probe)")
+ap.add_argument("--splits", type=int, default=8, help="K splits for gemv_f16_rowthread")
 ap.add_argument("--modes", nargs="+", default=["hot", "rotating"], choices=["hot", "rotating"])
 ap.add_argument("--json")
 a = ap.parse_args()
@@ -69,7 +72,7 @@ def hip_kernel(path):
     hip = load_hip()
     mod, fn = C.c_void_p(), C.c_void_p()
     for err, what in ((hip.hipModuleLoad(C.byref(mod), os.path.abspath(path).encode()), "hipModuleLoad"),
-                      (hip.hipModuleGetFunction(C.byref(fn), mod, b"gemv_f16"), "get gemv_f16")):
+                      (hip.hipModuleGetFunction(C.byref(fn), mod, a.hip_kernel.encode()), "get " + a.hip_kernel)):
         if err:
             sys.exit(f"{what} failed with HIP error {err}")
 
@@ -81,7 +84,10 @@ def hip_kernel(path):
         args = (C.c_void_p * 6)(*(C.addressof(v) for v in (pw, px, py, cn, ck8, cld8)))
         # Current stream at call time, so graph capture on a side stream records the launch.
         stream = C.c_void_p(torch.cuda.current_stream().cuda_stream)
-        err = hip.hipModuleLaunchKernel(fn, (n + 7) // 8, 1, 1, 256, 1, 1, 0, stream, args, None)
+        if a.hip_kernel == "gemv_f16":
+            err = hip.hipModuleLaunchKernel(fn, (n + 7) // 8, 1, 1, 256, 1, 1, 0, stream, args, None)
+        else:  # y is the FP32 partial buffer [splits, N]
+            err = hip.hipModuleLaunchKernel(fn, (n + 255) // 256, a.splits, 1, 256, 1, 1, 0, stream, args, None)
         if err:
             sys.exit(f"launch failed with HIP error {err}")
     return run
@@ -127,10 +133,11 @@ def main():
     print(f"device: {p.name} ({p.gcnArchName}), torch {torch.__version__}, HIP {torch.version.hip}, {platform.system()}")
     if a.pad_elems % 8:
         sys.exit("--pad-elems must be a multiple of 8 (16-byte row alignment)")
-    hipk = hip_kernel(a.hsaco) if a.hsaco else None
+    dt = getattr(torch, a.dtype)
+    hipk = hip_kernel(a.hsaco) if a.hsaco and dt == torch.float16 else None
     side = torch.cuda.Stream()
 
-    src = torch.empty(a.pool_mb * 2**20 // 2, dtype=torch.float16, device="cuda").normal_()
+    src = torch.empty(a.pool_mb * 2**20 // 2, dtype=dt, device="cuda").normal_()
     dst = torch.empty_like(src)
     copy_s = wall_per_call(lambda: dst.copy_(src), 1)
     copy_gbs = 2 * src.numel() * 2 / copy_s / 1e9  # read + write
@@ -146,18 +153,25 @@ def main():
         wbytes = n * k * 2
         bytes_call = wbytes + 2 * k + 2 * n
         gen = torch.Generator(device="cuda").manual_seed(0)
-        x = torch.randn(1, k, device="cuda", dtype=torch.float16, generator=gen)
+        x = torch.randn(1, k, device="cuda", dtype=dt, generator=gen)
         copies = max(2, math.ceil(a.pool_mb * 2**20 / wbytes))
-        Ws = [(torch.randn(n, k + a.pad_elems, device="cuda", dtype=torch.float16, generator=gen) * 0.02)[:, :k]
+        Ws = [(torch.randn(n, k + a.pad_elems, device="cuda", dtype=dt, generator=gen) * 0.02)[:, :k]
               for _ in range(copies)]
-        ys = [torch.empty(n, device="cuda", dtype=torch.float16) for _ in range(copies)]
+        ys = [torch.empty(n, device="cuda", dtype=dt) for _ in range(copies)]
 
         calls = {"torch": lambda W, y: torch.matmul(x, W.t(), out=y.view(1, -1))}
         if hipk:
-            calls["hip"] = lambda W, y: hipk(W, x, y)
-            hipk(Ws[0], x, ys[0]); torch.cuda.synchronize()
+            if a.hip_kernel == "gemv_f16":
+                yh = ys
+                out = lambda y: y
+            else:  # FP32 partials, summed only for the check; the timed call is the GEMV pass
+                yh = [torch.empty(a.splits * n, device="cuda", dtype=torch.float32) for _ in range(copies)]
+                out = lambda y: y.view(a.splits, n).sum(0)
+            yidx = {id(y): i for i, y in enumerate(ys)}
+            calls["hip"] = lambda W, y: hipk(W, x, yh[yidx[id(y)]])
+            hipk(Ws[0], x, yh[0]); torch.cuda.synchronize()
             ref = F.linear(x.float(), Ws[0].float()).squeeze(0)
-            err = (ys[0].float() - ref).abs().max().item() / ref.abs().max().item()
+            err = (out(yh[0]).float() - ref).abs().max().item() / ref.abs().max().item()
             assert err < 1e-2, f"HIP GEMV mismatch at {n}x{k}: rel err {err:.3g}"
 
         for mode in a.modes:
@@ -175,7 +189,7 @@ def main():
 
     meta = {"device": p.name, "arch": p.gcnArchName, "torch": torch.__version__, "hip": torch.version.hip,
             "os": platform.platform(), "python": sys.version.split()[0], "peak_gbs": a.peak_gbs,
-            "pool_mb": a.pool_mb, "pad_elems": a.pad_elems, "modes": a.modes, "seconds": a.seconds, "reps": a.reps, "copy_gbs": copy_gbs,
+            "pool_mb": a.pool_mb, "pad_elems": a.pad_elems, "modes": a.modes, "dtype": a.dtype, "hip_kernel": a.hip_kernel if hipk else None, "splits": a.splits if hipk and a.hip_kernel != "gemv_f16" else None, "seconds": a.seconds, "reps": a.reps, "copy_gbs": copy_gbs,
             "note": "GB/s = (W + x + y bytes) / median wall time per call; graph = HIP graph replay, eager = Python launches"}
     if a.json:
         with open(a.json, "w") as f:

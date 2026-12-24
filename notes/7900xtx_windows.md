@@ -156,6 +156,42 @@ Table 8.2: N = 14336, padding ladder. "Alignment" is the largest power of two th
 4. The hand-written kernel (one wave per row) stays at 86 to 94% for every stride except two points (79 and 81%, at 6144- and 12288-byte strides). The memory system therefore does not penalize these strides on its own. The penalty depends on the access pattern of the kernel that rocBLAS selects. One reading is that the kernel reads the same column offset of many rows at once, and with a large power-of-two stride these addresses fall on few memory channels. This is inferred: the kernel name and its tiling cannot be read on Windows (README, item 4).
 5. With N = 4096 rows the effect is smaller and less regular: K = 2048 goes from 40% to 67% with pad 8, and K = 8192 from 61 to 78%, but 4096 x 4096 is not slow at pad 0 (79%). Raw numbers are in `gemv_n4096_pad*.json`.
 
+### 8.1 Access-pattern probe and BF16
+
+Finding 4 above is a guess about the rocBLAS access pattern, so it was tested with a second kernel in `gemv_gfx11.hip`, `gemv_f16_rowthread` (`--hip-kernel gemv_f16_rowthread`). It uses one thread per output row, so at each step the 32 lanes of a wave read the same column offset of 32 consecutive rows, and their addresses differ by exactly the row stride. For occupancy, its K loop is split 8 ways over the grid, with FP32 partial sums. It is a probe, not a fast kernel. The same ladder was also run with BF16 weights on the torch path (`--dtype bfloat16`). Raw output: `stride_sweep/rowthread_rep*_pad*.json` (2 runs, spread at most 2 points) and `stride_sweep/bf16_pad*.json` (single runs). N = 14336, graph replay, % of 960 GB/s. The torch FP16 and one-wave-per-row columns are from table 8.2.
+
+| pad | K = 4096: alignment | torch FP16 | torch BF16 | HIP, one wave per row | HIP, one thread per row | K = 2048: alignment | torch FP16 | torch BF16 | HIP, one wave per row | HIP, one thread per row |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 8 KB | 53 | 49 | 92 | 6 | 4 KB | 39 | 38 | 88 | 10 |
+| 8 | 16 B | 88 | 87 | 90 | 32 | 16 B | 81 | 79 | 89 | 32 |
+| 16 | 32 B | 85 | 84 | 90 | 33 | 32 B | 78 | 77 | 88 | 32 |
+| 32 | 64 B | 83 | 82 | 90 | 34 | 64 B | 81 | 79 | 88 | 33 |
+| 64 | 128 B | 86 | 84 | 91 | 34 | 128 B | 73 | 72 | 88 | 32 |
+| 128 | 256 B | 74 | 73 | 92 | 31 | 256 B | 74 | 73 | 90 | 32 |
+| 256 | 512 B | 72 | 71 | 93 | 16 | 512 B | 61 | 57 | 87 | 15 |
+| 512 | 1 KB | 55 | 53 | 90 | 5 | 1 KB | 48 | 47 | 90 | 15 |
+| 1024 | 2 KB | 49 | 46 | 92 | 5 | 2 KB | 30 | 29 | 79 | 7 |
+| 1032 | 16 B | 76 | 76 | 89 | 31 | 16 B | 75 | 73 | 86 | 31 |
+| 2048 | 4 KB | 40 | 40 | 81 | 5 | 8 KB | 39 | 37 | 87 | 11 |
+
+1. The one-thread-per-row probe reproduces the stride penalty in a much stronger form: 31 to 34% while the alignment is 256 B or less, 15 to 16% at 512 B, 5 to 15% at 1 KB, and 5 to 11% at 2 KB and above. The same weights read one row per wave stay at 79 to 93%. The penalty therefore comes from reading the same column offset of many rows at once, which with a large power-of-two stride sends all of these requests to few memory channels. That the default rocBLAS kernel reads in this way is still inferred, since its name is not visible on Windows, but its curve has the same steps as the probe.
+2. BF16 follows FP16 to within 4 points at every stride, so the effect does not depend on the data type.
+
+### 8.2 End to end: decode with pad 8 against pad 64 and pad 1024
+
+`bench/llama_graph_decode.py --layers 16 --pad-elems P` (the section 6 setup with 16 of the 32 layers, 8.0 GB of weights, TunableOp off), 2 runs per pad, logit diff 0 between eager and graph in every run. Raw output: `results/7900xtx_windows/stride_decode/llama8b_l16_pad*_rep*.json`.
+
+| pad | stride alignment (K = 4096 rows) | eager tok/s | HIP graph tok/s |
+|---|---|---|---|
+| 0 | 8 KB | 49.8 / 51.8 | 53.5 / 53.4 |
+| 8 | 16 B | 55.6 / 52.9 | 69.3 / 69.4 |
+| 64 | 128 B | 64.3 / 65.3 | 68.8 / 69.1 |
+| 1024 | 2 KB | 46.4 / 46.0 | 49.6 / 49.3 |
+
+1. Under graph replay, a 16-byte pad gives the same decode rate as vLLM's 128-byte pad (69.4 against 69.0 tok/s), 30% above no padding. A 2 KB pad makes decode slower than no padding (49.5 tok/s), as the GEMV ladder predicts.
+2. In eager mode pad 8 gains less than pad 64 (53 to 56 against 64 to 65 tok/s), although both run at the same speed on the GPU. The host cost per call is not profiled here (see section 7, finding 4).
+3. The same test with all 32 layers was first run with the Windows desktop compositor (`dwm.exe`) holding 9.5 GB of the 24 GB, which pushed the 15 to 18 GB of weights over the VRAM limit. Those runs were unstable (pad 0: 39 to 69 ms per token across reps) and are kept only for the record in `stride_decode/llama8b_graph_pad*_stride_*.json`. Check free VRAM before a full-model run on this card.
+
 ## 9. TunableOp: why tuned runs differ, and how to make them stable
 
 Section 7 found that three tuned runs of 4096 x 4096 gave 38, 69 and 79%. This section checks whether the spread comes from TunableOp picking a different kernel each time, or from one kernel running at different speeds. TunableOp tuned the four Llama-3-8B decode shapes three times, each run writing its own CSV (`PYTORCH_TUNABLEOP_FILENAME`). Each CSV was then replayed with `PYTORCH_TUNABLEOP_TUNING=0`, which uses the stored choice without tuning again. All runs used `bench/gemv_bandwidth.py --modes rotating` on the same rotating weight pool and seed, with HIP graph replay, reported as % of 960 GB/s. The procedure was then repeated with `PYTORCH_TUNABLEOP_ROTATING_BUFFER_SIZE=512` (MB) during tuning. Raw output and the six CSVs: `results/7900xtx_windows/tunableop_replay/`.
