@@ -1,0 +1,106 @@
+{
+  "meta": {
+    "device": "AMD Radeon RX 7900 XTX",
+    "arch": "gfx1100",
+    "torch": "2.9.1+rocm7.2.1",
+    "hip": "7.2.53211-158bd99533",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.13",
+    "peak_gbs": 960.0,
+    "pool_mb": 2048,
+    "pad_elems": 0,
+    "modes": [
+      "rotating"
+    ],
+    "seconds": 0.3,
+    "reps": 5,
+    "copy_gbs": 701.1640929637911,
+    "note": "GB/s = (W + x + y bytes) / median wall time per call; graph = HIP graph replay, eager = Python launches"
+  },
+  "results": [
+    {
+      "n": 4096,
+      "k": 4096,
+      "weight_mb": 32.0,
+      "mode": "rotating",
+      "pool_copies": 64,
+      "results": {
+        "torch": {
+          "graph": {
+            "us": 43.800084459210645,
+            "gbs": 766.4555083509765,
+            "pct_peak": 79.83911545322673
+          },
+          "eager": {
+            "us": 45.62236689817264,
+            "gbs": 735.8411735833163,
+            "pct_peak": 76.65012224826212
+          }
+        }
+      }
+    },
+    {
+      "n": 6144,
+      "k": 4096,
+      "weight_mb": 48.0,
+      "mode": "rotating",
+      "pool_copies": 43,
+      "results": {
+        "torch": {
+          "graph": {
+            "us": 59.3458038412931,
+            "gbs": 848.4530453855737,
+            "pct_peak": 88.38052556099726
+          },
+          "eager": {
+            "us": 61.16117829503853,
+            "gbs": 823.2694235729697,
+            "pct_peak": 85.75723162218436
+          }
+        }
+      }
+    },
+    {
+      "n": 14336,
+      "k": 4096,
+      "weight_mb": 112.0,
+      "mode": "rotating",
+      "pool_copies": 19,
+      "results": {
+        "torch": {
+          "graph": {
+            "us": 137.0786132817159,
+            "gbs": 857.0073273105515,
+            "pct_peak": 89.27159659484913
+          },
+          "eager": {
+            "us": 149.45046296411925,
+            "gbs": 786.062309008735,
+            "pct_peak": 81.88149052174323
+          }
+        }
+      }
+    },
+    {
+      "n": 4096,
+      "k": 14336,
+      "weight_mb": 112.0,
+      "mode": "rotating",
+      "pool_copies": 19,
+      "results": {
+        "torch": {
+          "graph": {
+            "us": 166.00256696262608,
+            "gbs": 707.6840927794143,
+            "pct_peak": 73.71709299785564
+          },
+          "eager": {
+            "us": 178.01528532424487,
+            "gbs": 659.9285886378888,
+            "pct_peak": 68.74256131644675
+          }
+        }
+      }
+    }
+  ]
+}

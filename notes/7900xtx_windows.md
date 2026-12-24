@@ -155,3 +155,22 @@ Table 8.2: N = 14336, padding ladder. "Alignment" is the largest power of two th
 3. A larger pad is not better. On both K values, torch bandwidth falls as the stride's power-of-two alignment grows: 73 to 88% at 16 to 128 B, 61 to 74% at 256 to 512 B, 48 to 55% at 1 KB, and 30 to 53% at 2 KB and above. Pad 1024 makes the stride a 2 KB multiple again (10240 = 5 x 2048) and brings back the slowdown (49%), and pad 1032 removes it again (76%). What counts is the alignment, not the size of the pad.
 4. The hand-written kernel (one wave per row) stays at 86 to 94% for every stride except two points (79 and 81%, at 6144- and 12288-byte strides). The memory system therefore does not penalize these strides on its own. The penalty depends on the access pattern of the kernel that rocBLAS selects. One reading is that the kernel reads the same column offset of many rows at once, and with a large power-of-two stride these addresses fall on few memory channels. This is inferred: the kernel name and its tiling cannot be read on Windows (README, item 4).
 5. With N = 4096 rows the effect is smaller and less regular: K = 2048 goes from 40% to 67% with pad 8, and K = 8192 from 61 to 78%, but 4096 x 4096 is not slow at pad 0 (79%). Raw numbers are in `gemv_n4096_pad*.json`.
+
+## 9. TunableOp: why tuned runs differ, and how to make them stable
+
+Section 7 found that three tuned runs of 4096 x 4096 gave 38, 69 and 79%. This section checks whether the spread comes from TunableOp picking a different kernel each time, or from one kernel running at different speeds. TunableOp tuned the four Llama-3-8B decode shapes three times, each run writing its own CSV (`PYTORCH_TUNABLEOP_FILENAME`). Each CSV was then replayed with `PYTORCH_TUNABLEOP_TUNING=0`, which uses the stored choice without tuning again. All runs used `bench/gemv_bandwidth.py --modes rotating` on the same rotating weight pool and seed, with HIP graph replay, reported as % of 960 GB/s. The procedure was then repeated with `PYTORCH_TUNABLEOP_ROTATING_BUFFER_SIZE=512` (MB) during tuning. Raw output and the six CSVs: `results/7900xtx_windows/tunableop_replay/`.
+
+| Shape (N x K) | Default tuning: replay of CSV 1 / 2 / 3 | Rotating buffer 512 MB: replay of CSV 1 / 2 / 3 |
+|---|---|---|
+| 4096 x 4096 | 68 / 51 / 79 | 81 / 81 / 80 |
+| 6144 x 4096 | 83 / 87 / 87 | 88 / 89 / 89 |
+| 14336 x 4096 | 90 / 88 / 88 | 90 / 89 / 89 |
+| 4096 x 14336 | 61 / 73 / 73 | 74 / 74 / 74 |
+
+Each cell is the median of 3 replays (default tuning) or 2 replays (512 MB). Replays of the same CSV agree to within 1 point.
+
+1. The spread is kernel selection. With default settings, the three tuning runs chose 12 different rocBLAS solutions for 4 shapes. Each CSV replays at the same speed every time, but the CSVs differ from each other by up to 28 points (4096 x 4096: 51 to 79%).
+2. The tuner's own times show why. With default settings, several of the times it recorded imply more than the DRAM can deliver: 4096 x 14336 at 0.048 ms (2.45 TB/s), 6144 x 4096 at 0.040 ms (1.27 TB/s), 14336 x 4096 at 0.104 ms (1.13 TB/s), against 960 GB/s. These weights are 32 to 112 MB, and the card has a 96 MB Infinity Cache, so the tuner timed the candidates with the weight at least partly in cache. It ranked kernels for a case that decode never sees, and in one case it picked the slowest kernel for DRAM (4096 x 14336, CSV 1: 61%).
+3. With a 512 MB rotating buffer, the recorded times match DRAM speeds (for example 0.172 ms for 4096 x 14336, 682 GB/s), and the three runs give the same result to within 1 point on every shape, within 1 point of the best default-tuned CSV or above it. The solution IDs still differ in some runs, but the kernels chosen perform the same.
+4. One recorded time is not physical (4096 x 4096, 512 MB CSV 1: 0.0043 ms for a 32 MB weight). That run kept rocBLAS's default solution, which replays at 81%, so the result was not affected.
+5. In practice: for memory-bound shapes on a card with a large last-level cache, set `PYTORCH_TUNABLEOP_ROTATING_BUFFER_SIZE` above the cache size when tuning, and keep the CSV, since a saved CSV replays exactly.
