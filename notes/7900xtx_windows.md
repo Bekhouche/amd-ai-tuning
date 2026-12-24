@@ -192,6 +192,29 @@ Finding 4 above is a guess about the rocBLAS access pattern, so it was tested wi
 2. In eager mode pad 8 gains less than pad 64 (53 to 56 against 64 to 65 tok/s), although both run at the same speed on the GPU. The host cost per call is not profiled here (see section 7, finding 4).
 3. The same test with all 32 layers was first run with the Windows desktop compositor (`dwm.exe`) holding 9.5 GB of the 24 GB, which pushed the 15 to 18 GB of weights over the VRAM limit. Those runs were unstable (pad 0: 39 to 69 ms per token across reps) and are kept only for the record in `stride_decode/llama8b_graph_pad*_stride_*.json`. Check free VRAM before a full-model run on this card.
 
+### 8.3 The kernel behind it: one Tensile GEMM without StaggerU
+
+The torch profiler on Windows reports only `aten::mm`, but the HIP runtime log names every kernel it launches (`AMD_LOG_LEVEL=3`). `bench/hip_kernel_log.py` re-runs a `x @ W.T` call with that log level and prints the kernels between two markers; TunableOp settings pass through the environment. Raw output: `stride_sweep/kernel_default_pad*_k*.json`, `kernel_tuned_rep*_pad*_k*.json`, `kernel_default_batch*_k4096.json`.
+
+1. The default path for the batch-1 GEMV is a Tensile GEMM, `Cijk_Alik_Bljk_HHS_BH_MT64x64x32_MI16x16x16x1_..._GSU1_..._SU0_SUM0_SUS0_..._WG32_4_1_WGM8` for K = 4096 (the K = 2048 kernel differs only in vector widths). The same kernel runs at every pad in table 8.2, from 0 to 2048, and at batch 2 to 16. The stride penalty is therefore not a kernel-selection effect: one fixed kernel gets slower as the stride alignment grows.
+2. `MT64x64x32` with `GSU1` means each workgroup covers 64 rows of W over the whole K, loading a 64-row by 32-element tile per step: 64 rows at the same column offset, one stride apart. This is the access pattern of the probe in 8.1.
+3. `SU0` means StaggerU is off. In Tensile, StaggerU shifts the start of each workgroup's summation (K) loop, and its comment in `Tensile/Common.py` (ROCm/Tensile, develop) describes exactly this case: matrices "where the K dimension is a large power-of-2", where "the start of each row of the tile is separated by an exact power-of-2 which causes poor dram, cache, and tlb behavior". Tensile's own default is `StaggerU = 32`, `StaggerUStride = 256`.
+4. The kernels TunableOp picks at pad 0 (512 MB rotating buffer, section 9) all have StaggerU on, and they run at 84 to 89% without any padding:
+
+| K | pad | default kernel (SU0) | TunableOp, run 1 | TunableOp, run 2 |
+|---|---|---|---|---|
+| 4096 | 0 | 53 | 89, MT32x32x16 SU32 SUS128 | 88, MT32x32x32 SU32 SUS256 |
+| 4096 | 8 | 88 | 86, MT64x64x32 SU32 SUS128 | 87, MT64x64x32 SU0 |
+| 4096 | 1024 | 49 | 79, MT64x64x32 SU32 SUS128 | 82, MT64x64x16 SU32 SUS128 |
+| 2048 | 0 | 39 | 84, MT64x64x32 SU32 SUS256 | 85, MT32x32x32 SU32 SUS256 |
+| 2048 | 8 | 81 | 74, MT64x64x32 SU0 | 79, MT32x32x32 SU32 SUS128 |
+| 2048 | 1024 | 30 | 73, MT64x64x16 SU32 SUS256 | 72, MT64x64x16 SU32 SUS128 |
+
+N = 14336, graph replay, % of 960 GB/s; the default column is from table 8.2. Raw output: `stride_sweep/tuned_rep*_pad*.json` and the CSVs next to them.
+
+5. Even at the worst strides (pad 1024, 2 KB alignment), the staggered kernels recover most of the loss: 79 to 82% against 49% on K = 4096, and 72 to 73% against 30% on K = 2048. They stay a few points below the good strides. With a 16-byte pad, stagger is not needed: TunableOp picked an `SU0` kernel there in one of two runs, and it ran at 87% and 74%.
+6. Two fixes therefore work on this card, either one alone: pad the rows by at least 16 bytes so the stride is not a large power-of-two multiple, or use a kernel with StaggerU on (TunableOp finds one). The default kernel selection on gfx1100 for these n = 1 shapes has neither.
+
 ## 9. TunableOp: why tuned runs differ, and how to make them stable
 
 Section 7 found that three tuned runs of 4096 x 4096 gave 38, 69 and 79%. This section checks whether the spread comes from TunableOp picking a different kernel each time, or from one kernel running at different speeds. TunableOp tuned the four Llama-3-8B decode shapes three times, each run writing its own CSV (`PYTORCH_TUNABLEOP_FILENAME`). Each CSV was then replayed with `PYTORCH_TUNABLEOP_TUNING=0`, which uses the stored choice without tuning again. All runs used `bench/gemv_bandwidth.py --modes rotating` on the same rotating weight pool and seed, with HIP graph replay, reported as % of 960 GB/s. The procedure was then repeated with `PYTORCH_TUNABLEOP_ROTATING_BUFFER_SIZE=512` (MB) during tuning. Raw output and the six CSVs: `results/7900xtx_windows/tunableop_replay/`.

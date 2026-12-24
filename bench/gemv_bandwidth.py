@@ -47,6 +47,7 @@ ap.add_argument("--pad-elems", type=int, default=0,
 ap.add_argument("--dtype", default="float16", choices=["float16", "bfloat16"], help="torch path only; the HIP kernels are FP16")
 ap.add_argument("--hip-kernel", default="gemv_f16", choices=["gemv_f16", "gemv_f16_rowthread"], help="gemv_f16: one wave per row; gemv_f16_rowthread: one thread per row, K split --splits ways (stride probe)")
 ap.add_argument("--splits", type=int, default=8, help="K splits for gemv_f16_rowthread")
+ap.add_argument("--batch", type=int, default=1, help="rows of x (M); the HIP kernels need 1")
 ap.add_argument("--modes", nargs="+", default=["hot", "rotating"], choices=["hot", "rotating"])
 ap.add_argument("--json")
 a = ap.parse_args()
@@ -134,7 +135,7 @@ def main():
     if a.pad_elems % 8:
         sys.exit("--pad-elems must be a multiple of 8 (16-byte row alignment)")
     dt = getattr(torch, a.dtype)
-    hipk = hip_kernel(a.hsaco) if a.hsaco and dt == torch.float16 else None
+    hipk = hip_kernel(a.hsaco) if a.hsaco and dt == torch.float16 and a.batch == 1 else None
     side = torch.cuda.Stream()
 
     src = torch.empty(a.pool_mb * 2**20 // 2, dtype=dt, device="cuda").normal_()
@@ -151,15 +152,15 @@ def main():
     print(f"{'N':>7s}{'K':>7s}{'W MB':>7s}  {'mode':9s}{hdr}   GB/s (% of peak)")
     for n, k in SHAPES:
         wbytes = n * k * 2
-        bytes_call = wbytes + 2 * k + 2 * n
+        bytes_call = wbytes + 2 * a.batch * (k + n)
         gen = torch.Generator(device="cuda").manual_seed(0)
-        x = torch.randn(1, k, device="cuda", dtype=dt, generator=gen)
+        x = torch.randn(a.batch, k, device="cuda", dtype=dt, generator=gen)
         copies = max(2, math.ceil(a.pool_mb * 2**20 / wbytes))
         Ws = [(torch.randn(n, k + a.pad_elems, device="cuda", dtype=dt, generator=gen) * 0.02)[:, :k]
               for _ in range(copies)]
-        ys = [torch.empty(n, device="cuda", dtype=dt) for _ in range(copies)]
+        ys = [torch.empty(a.batch * n, device="cuda", dtype=dt) for _ in range(copies)]
 
-        calls = {"torch": lambda W, y: torch.matmul(x, W.t(), out=y.view(1, -1))}
+        calls = {"torch": lambda W, y: torch.matmul(x, W.t(), out=y.view(a.batch, -1))}
         if hipk:
             if a.hip_kernel == "gemv_f16":
                 yh = ys
@@ -189,7 +190,7 @@ def main():
 
     meta = {"device": p.name, "arch": p.gcnArchName, "torch": torch.__version__, "hip": torch.version.hip,
             "os": platform.platform(), "python": sys.version.split()[0], "peak_gbs": a.peak_gbs,
-            "pool_mb": a.pool_mb, "pad_elems": a.pad_elems, "modes": a.modes, "dtype": a.dtype, "hip_kernel": a.hip_kernel if hipk else None, "splits": a.splits if hipk and a.hip_kernel != "gemv_f16" else None, "seconds": a.seconds, "reps": a.reps, "copy_gbs": copy_gbs,
+            "pool_mb": a.pool_mb, "pad_elems": a.pad_elems, "modes": a.modes, "dtype": a.dtype, "batch": a.batch, "hip_kernel": a.hip_kernel if hipk else None, "splits": a.splits if hipk and a.hip_kernel != "gemv_f16" else None, "seconds": a.seconds, "reps": a.reps, "copy_gbs": copy_gbs,
             "note": "GB/s = (W + x + y bytes) / median wall time per call; graph = HIP graph replay, eager = Python launches"}
     if a.json:
         with open(a.json, "w") as f:
