@@ -115,3 +115,43 @@ Llama-3-8B plain-torch decode (section 6 setup), tok/s:
 3. End to end, padding alone gives 34.8 tok/s under graph replay (+23% over 28.2); TunableOp alone stays the fastest (38.6), and combining the two adds nothing.
 4. Eager decode does not gain from padding and gets slower with TunableOp (26.9 tok/s), while graph replay of the same work is fast. The strided weights therefore seem to add host cost per call; this is inferred, not profiled.
 5. TunableOp's choice is not stable from run to run: three tuned runs of 4096 x 4096 gave 38, 69 and 79%.
+
+## 8. Row-stride map: which strides slow the default GEMV
+
+Section 7 showed that padding the rows by 64 elements lifts the default GEMV. This section maps which row strides are slow, and checks whether the memory system or the rocBLAS kernel is the cause. `gemv_gfx11.hip` now takes a row stride, so the hand-written kernel reads the same padded `[N, K]` views as torch. Runs used `bench/gemv_bandwidth.py --modes rotating --pad-elems P` with TunableOp off (default rocBLAS path) and HIP graph replay, reported as % of 960 GB/s. Raw output: `results/7900xtx_windows/stride_sweep/`. Table 8.1 is from single runs (`gemv_n*_pad*.json`). Table 8.2 is the median of 3 runs (`pow2_rep*_pad*.json`), and the spread across runs is at most 4 points.
+
+Table 8.1: N = 14336 rows. Contiguous weights (pad 0) against the same weights read with the row stride padded by 8 or 64 elements.
+
+| K | row bytes | multiple of 2048 B? | torch, pad 0 | torch, pad 8 | torch, pad 64 | HIP kernel, pad 0 |
+|---|---|---|---|---|---|---|
+| 2048 | 4096 | yes | 38 | 80 | 73 | 88 |
+| 3072 | 6144 | yes | 36 | 77 | 76 | 89 |
+| 4096 | 8192 | yes | 49 | 87 | 85 | 91 |
+| 5120 | 10240 | yes | 51 | 77 | 77 | 93 |
+| 8192 | 16384 | yes | 65 | 87 | 85 | 94 |
+| 14336 | 28672 | yes | 66 | 79 | 78 | 94 |
+| 4160 | 8320 | no | 85 | 83 | 74 | 91 |
+| 11008 | 22016 | no | 76 | 75 | 76 | 94 |
+| 14400 | 28800 | no | 77 | 77 | 78 | 91 |
+
+Table 8.2: N = 14336, padding ladder. "Alignment" is the largest power of two that divides the row stride in bytes.
+
+| pad | K = 4096: stride B | alignment | torch | HIP kernel | K = 2048: stride B | alignment | torch | HIP kernel |
+|---|---|---|---|---|---|---|---|---|
+| 0 | 8192 | 8192 | 53 | 92 | 4096 | 4096 | 39 | 88 |
+| 8 | 8208 | 16 | 88 | 90 | 4112 | 16 | 81 | 89 |
+| 16 | 8224 | 32 | 85 | 90 | 4128 | 32 | 78 | 88 |
+| 32 | 8256 | 64 | 83 | 90 | 4160 | 64 | 81 | 88 |
+| 64 | 8320 | 128 | 86 | 91 | 4224 | 128 | 73 | 88 |
+| 128 | 8448 | 256 | 74 | 92 | 4352 | 256 | 74 | 90 |
+| 256 | 8704 | 512 | 72 | 93 | 4608 | 512 | 61 | 87 |
+| 512 | 9216 | 1024 | 55 | 90 | 5120 | 1024 | 48 | 90 |
+| 1024 | 10240 | 2048 | 49 | 92 | 6144 | 2048 | 30 | 79 |
+| 1032 | 10256 | 16 | 76 | 89 | 6160 | 16 | 75 | 86 |
+| 2048 | 12288 | 4096 | 40 | 81 | 8192 | 8192 | 39 | 87 |
+
+1. The slow case is a row stride that is a multiple of 2048 bytes, the exact condition vLLM pads for on gfx11. Such rows run at 36 to 66% on N = 14336. Contiguous rows that are not 2048-byte multiples (K = 4160, 11008, 14400) run at 76 to 85% without any padding.
+2. A 16-byte pad (8 elements) is enough: it gives 77 to 88%, the same as or better than vLLM's 128-byte pad (73 to 86%).
+3. A larger pad is not better. On both K values, torch bandwidth falls as the stride's power-of-two alignment grows: 73 to 88% at 16 to 128 B, 61 to 74% at 256 to 512 B, 48 to 55% at 1 KB, and 30 to 53% at 2 KB and above. Pad 1024 makes the stride a 2 KB multiple again (10240 = 5 x 2048) and brings back the slowdown (49%), and pad 1032 removes it again (76%). What counts is the alignment, not the size of the pad.
+4. The hand-written kernel (one wave per row) stays at 86 to 94% for every stride except two points (79 and 81%, at 6144- and 12288-byte strides). The memory system therefore does not penalize these strides on its own. The penalty depends on the access pattern of the kernel that rocBLAS selects. One reading is that the kernel reads the same column offset of many rows at once, and with a large power-of-two stride these addresses fall on few memory channels. This is inferred: the kernel name and its tiling cannot be read on Windows (README, item 4).
+5. With N = 4096 rows the effect is smaller and less regular: K = 2048 goes from 40% to 67% with pad 8, and K = 8192 from 61 to 78%, but 4096 x 4096 is not slow at pad 0 (79%). Raw numbers are in `gemv_n4096_pad*.json`.

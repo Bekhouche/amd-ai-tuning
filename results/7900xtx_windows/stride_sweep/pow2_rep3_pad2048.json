@@ -1,0 +1,88 @@
+{
+  "meta": {
+    "device": "AMD Radeon RX 7900 XTX",
+    "arch": "gfx1100",
+    "torch": "2.9.1+rocm7.2.1",
+    "hip": "7.2.53211-158bd99533",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.13",
+    "peak_gbs": 960.0,
+    "pool_mb": 2048,
+    "pad_elems": 2048,
+    "modes": [
+      "rotating"
+    ],
+    "seconds": 0.3,
+    "reps": 5,
+    "copy_gbs": 775.3152891725667,
+    "note": "GB/s = (W + x + y bytes) / median wall time per call; graph = HIP graph replay, eager = Python launches"
+  },
+  "results": [
+    {
+      "n": 14336,
+      "k": 4096,
+      "weight_mb": 112.0,
+      "mode": "rotating",
+      "pool_copies": 19,
+      "results": {
+        "torch": {
+          "graph": {
+            "us": 305.6048491434295,
+            "gbs": 384.40939772151444,
+            "pct_peak": 40.04264559599109
+          },
+          "eager": {
+            "us": 308.09855769138477,
+            "gbs": 381.2980394334542,
+            "pct_peak": 39.71854577431815
+          }
+        },
+        "hip": {
+          "graph": {
+            "us": 151.61664958989113,
+            "gbs": 774.8316317354679,
+            "pct_peak": 80.7116283057779
+          },
+          "eager": {
+            "us": 149.62138480572605,
+            "gbs": 785.1643409966896,
+            "pct_peak": 81.78795218715517
+          }
+        }
+      }
+    },
+    {
+      "n": 14336,
+      "k": 2048,
+      "weight_mb": 56.0,
+      "mode": "rotating",
+      "pool_copies": 37,
+      "results": {
+        "torch": {
+          "graph": {
+            "us": 158.53605405396053,
+            "gbs": 370.5972395402397,
+            "pct_peak": 38.60387911877497
+          },
+          "eager": {
+            "us": 158.39837837906873,
+            "gbs": 370.919352844611,
+            "pct_peak": 38.637432587980314
+          }
+        },
+        "hip": {
+          "graph": {
+            "us": 70.38933019983865,
+            "gbs": 834.6865048040288,
+            "pct_peak": 86.94651091708634
+          },
+          "eager": {
+            "us": 67.48918918808229,
+            "gbs": 870.5545985485779,
+            "pct_peak": 90.68277068214351
+          }
+        }
+      }
+    }
+  ]
+}

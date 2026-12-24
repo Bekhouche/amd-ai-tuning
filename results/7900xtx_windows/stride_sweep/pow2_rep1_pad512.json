@@ -1,0 +1,88 @@
+{
+  "meta": {
+    "device": "AMD Radeon RX 7900 XTX",
+    "arch": "gfx1100",
+    "torch": "2.9.1+rocm7.2.1",
+    "hip": "7.2.53211-158bd99533",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.13",
+    "peak_gbs": 960.0,
+    "pool_mb": 2048,
+    "pad_elems": 512,
+    "modes": [
+      "rotating"
+    ],
+    "seconds": 0.3,
+    "reps": 5,
+    "copy_gbs": 776.7167500715376,
+    "note": "GB/s = (W + x + y bytes) / median wall time per call; graph = HIP graph replay, eager = Python launches"
+  },
+  "results": [
+    {
+      "n": 14336,
+      "k": 4096,
+      "weight_mb": 112.0,
+      "mode": "rotating",
+      "pool_copies": 19,
+      "results": {
+        "torch": {
+          "graph": {
+            "us": 228.25559210559732,
+            "gbs": 514.674689528096,
+            "pct_peak": 53.611946825843326
+          },
+          "eager": {
+            "us": 223.3324810621332,
+            "gbs": 526.0201088587588,
+            "pct_peak": 54.79376133945404
+          }
+        },
+        "hip": {
+          "graph": {
+            "us": 136.51934742644218,
+            "gbs": 860.5181479005959,
+            "pct_peak": 89.63730707297874
+          },
+          "eager": {
+            "us": 134.1070581882628,
+            "gbs": 875.9969653132077,
+            "pct_peak": 91.24968388679248
+          }
+        }
+      }
+    },
+    {
+      "n": 14336,
+      "k": 2048,
+      "weight_mb": 56.0,
+      "mode": "rotating",
+      "pool_copies": 37,
+      "results": {
+        "torch": {
+          "graph": {
+            "us": 126.38914629182544,
+            "gbs": 464.8581442613954,
+            "pct_peak": 48.42272336056202
+          },
+          "eager": {
+            "us": 126.05907335845698,
+            "gbs": 466.0753282941566,
+            "pct_peak": 48.54951336397464
+          }
+        },
+        "hip": {
+          "graph": {
+            "us": 68.11813351936858,
+            "gbs": 862.5166451939594,
+            "pct_peak": 89.84548387437079
+          },
+          "eager": {
+            "us": 65.62774153464986,
+            "gbs": 895.2467756182015,
+            "pct_peak": 93.25487246022931
+          }
+        }
+      }
+    }
+  ]
+}

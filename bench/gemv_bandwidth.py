@@ -43,7 +43,8 @@ ap.add_argument("--seconds", type=float, default=0.3, help="target wall time per
 ap.add_argument("--reps", type=int, default=5)
 ap.add_argument("--shapes", nargs="+", metavar="N,K")
 ap.add_argument("--pad-elems", type=int, default=0,
-                help="pad each weight row stride by this many elements (vLLM pads gfx11 rows by 64 FP16 when K*2 %% 2048 == 0, to stop cache aliasing); the torch path then reads a strided [N, K] view and the HIP kernel is skipped")
+                help="pad each weight row stride by this many elements (vLLM pads gfx11 rows by 64 FP16 when K*2 %% 2048 == 0, to stop cache aliasing); the torch path and the HIP kernel then read a strided [N, K] view; must be a multiple of 8")
+ap.add_argument("--modes", nargs="+", default=["hot", "rotating"], choices=["hot", "rotating"])
 ap.add_argument("--json")
 a = ap.parse_args()
 
@@ -75,8 +76,9 @@ def hip_kernel(path):
     def run(W, x, y):
         n, k = W.shape
         pw, px, py = C.c_void_p(W.data_ptr()), C.c_void_p(x.data_ptr()), C.c_void_p(y.data_ptr())
-        cn, ck8 = C.c_int(n), C.c_int(k // 8)
-        args = (C.c_void_p * 5)(*(C.addressof(v) for v in (pw, px, py, cn, ck8)))
+        assert W.stride(1) == 1 and W.stride(0) % 8 == 0, "HIP kernel needs unit column stride and a row stride multiple of 8"
+        cn, ck8, cld8 = C.c_int(n), C.c_int(k // 8), C.c_int(W.stride(0) // 8)
+        args = (C.c_void_p * 6)(*(C.addressof(v) for v in (pw, px, py, cn, ck8, cld8)))
         # Current stream at call time, so graph capture on a side stream records the launch.
         stream = C.c_void_p(torch.cuda.current_stream().cuda_stream)
         err = hip.hipModuleLaunchKernel(fn, (n + 7) // 8, 1, 1, 256, 1, 1, 0, stream, args, None)
@@ -123,7 +125,9 @@ def measure(call, pool, side):
 def main():
     p = torch.cuda.get_device_properties(0)
     print(f"device: {p.name} ({p.gcnArchName}), torch {torch.__version__}, HIP {torch.version.hip}, {platform.system()}")
-    hipk = hip_kernel(a.hsaco) if a.hsaco and not a.pad_elems else None  # the HIP kernel assumes contiguous rows
+    if a.pad_elems % 8:
+        sys.exit("--pad-elems must be a multiple of 8 (16-byte row alignment)")
+    hipk = hip_kernel(a.hsaco) if a.hsaco else None
     side = torch.cuda.Stream()
 
     src = torch.empty(a.pool_mb * 2**20 // 2, dtype=torch.float16, device="cuda").normal_()
@@ -156,7 +160,7 @@ def main():
             err = (ys[0].float() - ref).abs().max().item() / ref.abs().max().item()
             assert err < 1e-2, f"HIP GEMV mismatch at {n}x{k}: rel err {err:.3g}"
 
-        for mode in ("hot", "rotating"):
+        for mode in a.modes:
             pool = [(Ws[0], ys[0])] if mode == "hot" else list(zip(Ws, ys))
             res, cells = {}, ""
             for b in backends:
@@ -171,7 +175,7 @@ def main():
 
     meta = {"device": p.name, "arch": p.gcnArchName, "torch": torch.__version__, "hip": torch.version.hip,
             "os": platform.platform(), "python": sys.version.split()[0], "peak_gbs": a.peak_gbs,
-            "pool_mb": a.pool_mb, "pad_elems": a.pad_elems, "seconds": a.seconds, "reps": a.reps, "copy_gbs": copy_gbs,
+            "pool_mb": a.pool_mb, "pad_elems": a.pad_elems, "modes": a.modes, "seconds": a.seconds, "reps": a.reps, "copy_gbs": copy_gbs,
             "note": "GB/s = (W + x + y bytes) / median wall time per call; graph = HIP graph replay, eager = Python launches"}
     if a.json:
         with open(a.json, "w") as f:

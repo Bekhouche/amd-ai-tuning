@@ -8,7 +8,8 @@
 //         -nohipwrapperinc -nogpulib -O3 -o gemv_gfx1100.hsaco gemv_gfx11.hip
 //
 // Launched by gemv_bandwidth.py with 256 threads per block (8 rows per block).
-// K must be a multiple of 8.
+// K and the row stride must be multiples of 8 (LD8 = row stride / 8, in 16-byte vectors;
+// LD8 > K8 reads a padded [N, K] view, as vLLM pads gfx11 weight rows).
 
 #define KERNEL extern "C" __attribute__((global)) __attribute__((amdgpu_flat_work_group_size(1, 1024)))
 
@@ -19,12 +20,12 @@ typedef _Float16 half8 __attribute__((ext_vector_type(8)));
 #endif
 
 KERNEL void gemv_f16(const half8* __restrict__ W, const half8* __restrict__ x,
-                     _Float16* __restrict__ y, int N, int K8) {
+                     _Float16* __restrict__ y, int N, int K8, int LD8) {
   const unsigned tid = __builtin_amdgcn_workitem_id_x();
   const unsigned l = tid & 31u;
   const int row = (int)(__builtin_amdgcn_workgroup_id_x() * (__builtin_amdgcn_workgroup_size_x() / 32u) + tid / 32u);
   if (row >= N) return;
-  const half8* r = W + (long)row * K8;
+  const half8* r = W + (long)row * LD8;
   float acc = 0.f;
   int i = (int)l;
   // UNROLL independent 16-byte loads per lane in flight.

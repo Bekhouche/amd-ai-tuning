@@ -1,0 +1,88 @@
+{
+  "meta": {
+    "device": "AMD Radeon RX 7900 XTX",
+    "arch": "gfx1100",
+    "torch": "2.9.1+rocm7.2.1",
+    "hip": "7.2.53211-158bd99533",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.13",
+    "peak_gbs": 960.0,
+    "pool_mb": 2048,
+    "pad_elems": 1024,
+    "modes": [
+      "rotating"
+    ],
+    "seconds": 0.3,
+    "reps": 5,
+    "copy_gbs": 776.6076916141202,
+    "note": "GB/s = (W + x + y bytes) / median wall time per call; graph = HIP graph replay, eager = Python launches"
+  },
+  "results": [
+    {
+      "n": 14336,
+      "k": 4096,
+      "weight_mb": 112.0,
+      "mode": "rotating",
+      "pool_copies": 19,
+      "results": {
+        "torch": {
+          "graph": {
+            "us": 251.11691176709212,
+            "gbs": 467.81945179765046,
+            "pct_peak": 48.73119289558859
+          },
+          "eager": {
+            "us": 252.19291666568702,
+            "gbs": 465.8234559209719,
+            "pct_peak": 48.523276658434575
+          }
+        },
+        "hip": {
+          "graph": {
+            "us": 132.30352678549804,
+            "gbs": 887.9383554942153,
+            "pct_peak": 92.4935786973141
+          },
+          "eager": {
+            "us": 129.93679956707638,
+            "gbs": 904.1116634503181,
+            "pct_peak": 94.17829827607481
+          }
+        }
+      }
+    },
+    {
+      "n": 14336,
+      "k": 2048,
+      "weight_mb": 56.0,
+      "mode": "rotating",
+      "pool_copies": 37,
+      "results": {
+        "torch": {
+          "graph": {
+            "us": 206.0704781667072,
+            "gbs": 285.1113100852316,
+            "pct_peak": 29.69909480054496
+          },
+          "eager": {
+            "us": 206.49893529623338,
+            "gbs": 284.5197429987508,
+            "pct_peak": 29.63747322903654
+          }
+        },
+        "hip": {
+          "graph": {
+            "us": 77.67738126497764,
+            "gbs": 756.3723576053399,
+            "pct_peak": 78.78878725055623
+          },
+          "eager": {
+            "us": 75.10359219976854,
+            "gbs": 782.2931271213026,
+            "pct_peak": 81.48886740846902
+          }
+        }
+      }
+    }
+  ]
+}
