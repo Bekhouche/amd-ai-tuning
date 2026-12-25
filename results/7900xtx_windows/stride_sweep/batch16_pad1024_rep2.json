@@ -1,0 +1,68 @@
+{
+  "meta": {
+    "device": "AMD Radeon RX 7900 XTX",
+    "arch": "gfx1100",
+    "torch": "2.9.1+rocm7.2.1",
+    "hip": "7.2.53211-158bd99533",
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.13",
+    "peak_gbs": 960.0,
+    "pool_mb": 2048,
+    "pad_elems": 1024,
+    "modes": [
+      "rotating"
+    ],
+    "dtype": "float16",
+    "batch": 16,
+    "hip_kernel": null,
+    "splits": null,
+    "seconds": 0.3,
+    "reps": 5,
+    "copy_gbs": 751.9562471165075,
+    "note": "GB/s = (W + x + y bytes) / median wall time per call; graph = HIP graph replay, eager = Python launches"
+  },
+  "results": [
+    {
+      "n": 14336,
+      "k": 4096,
+      "weight_mb": 112.0,
+      "mode": "rotating",
+      "pool_copies": 19,
+      "results": {
+        "torch": {
+          "graph": {
+            "us": 285.204492200819,
+            "gbs": 413.8445895055964,
+            "pct_peak": 43.10881140683295
+          },
+          "eager": {
+            "us": 297.36045256993685,
+            "gbs": 396.92681047504186,
+            "pct_peak": 41.34654275781686
+          }
+        }
+      }
+    },
+    {
+      "n": 14336,
+      "k": 2048,
+      "weight_mb": 56.0,
+      "mode": "rotating",
+      "pool_copies": 37,
+      "results": {
+        "torch": {
+          "graph": {
+            "us": 233.37154211391308,
+            "gbs": 253.86361791739637,
+            "pct_peak": 26.444126866395454
+          },
+          "eager": {
+            "us": 243.61341342295486,
+            "gbs": 243.19081272073169,
+            "pct_peak": 25.332376325076215
+          }
+        }
+      }
+    }
+  ]
+}

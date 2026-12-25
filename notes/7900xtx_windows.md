@@ -215,6 +215,24 @@ N = 14336, graph replay, % of 960 GB/s; the default column is from table 8.2. Ra
 5. Even at the worst strides (pad 1024, 2 KB alignment), the staggered kernels recover most of the loss: 79 to 82% against 49% on K = 4096, and 72 to 73% against 30% on K = 2048. They stay a few points below the good strides. With a 16-byte pad, stagger is not needed: TunableOp picked an `SU0` kernel there in one of two runs, and it ran at 87% and 74%.
 6. Two fixes therefore work on this card, either one alone: pad the rows by at least 16 bytes so the stride is not a large power-of-two multiple, or use a kernel with StaggerU on (TunableOp finds one). The default kernel selection on gfx1100 for these n = 1 shapes has neither.
 
+### 8.4 Small batches: the penalty does not go away
+
+Decode servers run batches of a few sequences, not one. This section repeats the default path at batch M = 1 to 16 (`gemv_bandwidth.py --batch M --modes rotating`, torch only), at pads 0, 8 and 1024, N = 14336, two runs each. Bytes per call count the weight plus 2M(K + N) for the activations. Raw output: `stride_sweep/batch*_pad*_rep*.json`.
+
+| M | K = 4096, pad 0 | pad 8 | pad 1024 | K = 2048, pad 0 | pad 8 | pad 1024 |
+|---|---|---|---|---|---|---|
+| 1 | 48 / 48 | 87 / 87 | 46 / 46 | 38 / 38 | 79 / 79 | 29 / 28 |
+| 2 | 48 / 50 | 87 / 86 | 46 / 46 | 39 / 38 | 80 / 79 | 29 / 29 |
+| 4 | 48 / 48 | 86 / 87 | 45 / 45 | 38 / 39 | 79 / 79 | 28 / 28 |
+| 8 | 47 / 46 | 86 / 86 | 44 / 44 | 37 / 37 | 79 / 79 | 28 / 28 |
+| 16 | 45 / 46 | 86 / 86 | 43 / 43 | 36 / 36 | 78 / 79 | 26 / 26 |
+
+Graph replay, % of 960 GB/s, run 1 / run 2.
+
+1. The stride penalty holds across the whole range. At every M, the 16-byte pad gives 1.7 to 1.9x on K = 4096 and 2.0 to 2.2x on K = 2048, and the two runs agree to within 2 points.
+2. The kernel log (`kernel_default_batch*_k4096.json`) shows the same `MT64x64x32 ... SU0` kernel at M = 1 to 16, so nothing in the default selection changes with batch here. Each extra sequence costs the unpadded case 0 to 3 points, and the padded case at most 1.
+3. In practice, padding the weight rows (or a StaggerU kernel) helps a small-batch server on this card as much as it helps batch 1.
+
 ## 9. TunableOp: why tuned runs differ, and how to make them stable
 
 Section 7 found that three tuned runs of 4096 x 4096 gave 38, 69 and 79%. This section checks whether the spread comes from TunableOp picking a different kernel each time, or from one kernel running at different speeds. TunableOp tuned the four Llama-3-8B decode shapes three times, each run writing its own CSV (`PYTORCH_TUNABLEOP_FILENAME`). Each CSV was then replayed with `PYTORCH_TUNABLEOP_TUNING=0`, which uses the stored choice without tuning again. All runs used `bench/gemv_bandwidth.py --modes rotating` on the same rotating weight pool and seed, with HIP graph replay, reported as % of 960 GB/s. The procedure was then repeated with `PYTORCH_TUNABLEOP_ROTATING_BUFFER_SIZE=512` (MB) during tuning. Raw output and the six CSVs: `results/7900xtx_windows/tunableop_replay/`.
