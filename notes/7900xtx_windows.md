@@ -233,6 +233,23 @@ Graph replay, % of 960 GB/s, run 1 / run 2.
 2. The kernel log (`kernel_default_batch*_k4096.json`) shows the same `MT64x64x32 ... SU0` kernel at M = 1 to 16, so nothing in the default selection changes with batch here. Each extra sequence costs the unpadded case 0 to 3 points, and the padded case at most 1.
 3. In practice, padding the weight rows (or a StaggerU kernel) helps a small-batch server on this card as much as it helps batch 1.
 
+### 8.5 StaggerU alone: two solutions that differ only in SU
+
+The two TunableOp runs at pad 8 (K = 4096) picked two `MT64x64x32` rocBLAS solutions whose kernel names differ only in `SU0_..._SUS0` against `SU32_..._SUS128`: same tile, same `GSU1`, same `WGM4`, same vector widths. Their solution indices are `-1140856344` (SU0) and `-1140856353` (SU32). Each was forced at pads 0, 8, 64 and 1024 by writing a one-line TunableOp CSV with that index and replaying it with `PYTORCH_TUNABLEOP_TUNING=0`, on the same rotating weight pool, two runs each. `hip_kernel_log.py` confirmed the forced kernel ran in every case. Raw output and the CSVs: `results/7900xtx_windows/su_pair/`.
+
+| pad (stride) | SU0 | SU32, SUS128 |
+|---|---|---|
+| 0 (8 KB) | 55 / 55 | 89 / 89 |
+| 8 (8 KB + 16 B) | 88 / 88 | 87 / 87 |
+| 64 (8 KB + 128 B) | 85 / 85 | 84 / 86 |
+| 1024 (10 KB, 2 KB-aligned) | 52 / 51 | 80 / 80 |
+
+N = 14336, K = 4096, graph replay, % of 960 GB/s, run 1 / run 2.
+
+1. With everything else fixed, StaggerU alone moves the unpadded case from 55 to 89%, and the 2 KB-aligned case from 51 to 80%. At the padded strides, the two solutions are within 2 points of each other.
+2. The SU0 solution here is not the default kernel: the default (section 8.3) also differs in `1LDSB`, `IU`, `SIA` and `WGM`, and it runs at 53% at pad 0 (table 8.2), close to this SU0 solution. The gap therefore follows SU, not those other parameters.
+3. The SU32 solution exists in the rocBLAS library that ships with torch for gfx1100, so a different default selection for these n = 1 shapes would remove most of the stride penalty without padding.
+
 ## 9. TunableOp: why tuned runs differ, and how to make them stable
 
 Section 7 found that three tuned runs of 4096 x 4096 gave 38, 69 and 79%. This section checks whether the spread comes from TunableOp picking a different kernel each time, or from one kernel running at different speeds. TunableOp tuned the four Llama-3-8B decode shapes three times, each run writing its own CSV (`PYTORCH_TUNABLEOP_FILENAME`). Each CSV was then replayed with `PYTORCH_TUNABLEOP_TUNING=0`, which uses the stored choice without tuning again. All runs used `bench/gemv_bandwidth.py --modes rotating` on the same rotating weight pool and seed, with HIP graph replay, reported as % of 960 GB/s. The procedure was then repeated with `PYTORCH_TUNABLEOP_ROTATING_BUFFER_SIZE=512` (MB) during tuning. Raw output and the six CSVs: `results/7900xtx_windows/tunableop_replay/`.
