@@ -250,6 +250,24 @@ N = 14336, K = 4096, graph replay, % of 960 GB/s, run 1 / run 2.
 2. The SU0 solution here is not the default kernel: the default (section 8.3) also differs in `1LDSB`, `IU`, `SIA` and `WGM`, and it runs at 53% at pad 0 (table 8.2), close to this SU0 solution. The gap therefore follows SU, not those other parameters.
 3. The SU32 solution exists in the rocBLAS library that ships with torch for gfx1100, so a different default selection for these n = 1 shapes would remove most of the stride penalty without padding.
 
+### 8.6 What the pad costs: memory, time, and against tuning
+
+`bench/pad_cost.py` measures the one-time cost of padding the Llama-3-8B weights on this card, at pads 8 and 64, three runs each. Raw output: `results/7900xtx_windows/pad_cost/`.
+
+| | pad 8 | pad 64 |
+|---|---|---|
+| Extra VRAM, 32 layers + lm_head | 23 MiB (0.16%) | 184 MiB (1.3%) |
+| Re-pad on the GPU, 16 layers + lm_head (8.03 GB) | 192 to 195 ms | 193 to 195 ms |
+| Peak extra VRAM during that re-pad | 1.0 GB | 1.1 GB |
+| Pad at load time (host to GPU), extra per layer | 0.8 to 1.9 ms on 27 ms | 0.9 to 1.9 ms on 27 ms |
+
+"Re-pad" copies each tensor already on the GPU into a new padded buffer and frees the old one, one tensor at a time, so the peak is one extra lm_head (128256 x 4096, 1.05 GB). "At load time" copies a host tensor straight into the `[:, :K]` view of a padded GPU buffer instead of into a contiguous one.
+
+1. The decode gain from section 8.2 (16 layers, graph replay) is 18.70 to 14.42 ms per token with pad 8, so 4.28 ms per token. A full re-pad of the same 16-layer model (193 ms) is paid back after about 45 tokens. Both sides scale with the layer count, so the break-even stays near 45 tokens for 32 layers. In eager mode the gain is smaller (19.7 to 18.4 ms), and the break-even is about 150 tokens.
+2. Padding while the weights are loaded costs almost nothing: 1 to 2 ms per layer on top of a 27 ms host-to-GPU copy, about 15 to 35 ms for the 16-layer model, paid back within about 8 tokens. It also needs no extra peak memory.
+3. pad 8 and pad 64 cost the same time; only the memory differs (23 against 184 MiB for the full model).
+4. TunableOp (512 MB rotating buffer) took 6 to 7 s to tune the four layer shapes, and 78 to 208 s for the lm_head shape alone. That is a one-time cost too, but it is paid per shape and per stride (the CSV key includes `ld`), so a saved CSV is only valid for the same layout. Padding is cheaper to apply, needs no tuning file, and works with the default kernel selection.
+
 ## 9. TunableOp: why tuned runs differ, and how to make them stable
 
 Section 7 found that three tuned runs of 4096 x 4096 gave 38, 69 and 79%. This section checks whether the spread comes from TunableOp picking a different kernel each time, or from one kernel running at different speeds. TunableOp tuned the four Llama-3-8B decode shapes three times, each run writing its own CSV (`PYTORCH_TUNABLEOP_FILENAME`). Each CSV was then replayed with `PYTORCH_TUNABLEOP_TUNING=0`, which uses the stored choice without tuning again. All runs used `bench/gemv_bandwidth.py --modes rotating` on the same rotating weight pool and seed, with HIP graph replay, reported as % of 960 GB/s. The procedure was then repeated with `PYTORCH_TUNABLEOP_ROTATING_BUFFER_SIZE=512` (MB) during tuning. Raw output and the six CSVs: `results/7900xtx_windows/tunableop_replay/`.

@@ -1,0 +1,13 @@
+{
+ "repad_ms_per_layer": 2.154800051357597,
+ "repad_copy_ms_per_layer": 2.0329999970272183,
+ "repad_alloc_ms_per_layer": 0.10230002226307988,
+ "repad_first_ms_per_layer": 48.108,
+ "repad_ms_head": 2.6954000059049577,
+ "repad_peak_extra_mb": 1018.0,
+ "load_extra_ms_per_layer": 1.893200067570433,
+ "load_plain_ms_per_layer": 27.384899993194267,
+ "pad_mib_per_layer": 5.25,
+ "pad_mib_head": 15.65625,
+ "tune_s_total": 211.88317870002356
+}
