@@ -386,3 +386,27 @@ We have no Linux on this box, so we ran the kernels outside vLLM. `bench/vllm_sk
 3. With eager launches from Python it stays at 76 to 92% on the four large shapes.
 4. The L3 guard works against this card. At n = 2 to 5 every Llama-3-8B layer above 96 MB (gate, up and down at 112 MiB, lm_head) would leave wvSplitK, which holds 85 to 94% there unpadded, for `F.linear`, which gave 47 to 64% unpadded and 66 to 85% with the pad. Whether amdsmi reports the 96 MB Infinity Cache as an L3 data cache on Linux, we could not check here; if it does not, the guard uses 256 MiB and only lm_head leaves.
 5. The tile choice on this card: YTILE 2 at n = 1, YTILE 4 at n = 2 to 5 (UNRL 1 at n = 4), all the `sml_` variant, except 4096 x 14336 at n = 3 to 5, where x no longer fits in LDS and the `big_` variant runs.
+
+## 13. llama-bench end to end: Llama-3-8B shape, F16 to Q4
+
+Section 11 times llama.cpp's matrix kernels alone. This section runs the whole model with `llama-bench` (same build, commit `9835ebd`), to see how much of the kernel bandwidth reaches decode.
+
+**Model.** No download: `bench/llama_random_gguf.py` writes a Llama-3-8B-shaped F16 GGUF with random weights. It takes the hyperparameters and the Llama-3 tokenizer from llama.cpp's own `models/ggml-vocab-llama-bpe.gguf` (32 layers, 4096 / 14336, 32 heads, 8 KV heads, vocabulary 128256) and streams the tensors to disk. `llama-quantize` then makes Q8_0, Q4_0 and Q4_K_M. Speed depends on the shapes and the formats, not on the weight values; the file sizes match the published Llama-3-8B GGUFs (Q4_K_M 4.58 GiB). Q4_K_M keeps `attn_v` and `ffn_down` in Q6_K, and Q4_0 and Q4_K_M keep `output` in Q6_K, as `llama-quantize` does for the real model.
+
+**Runs.** `llama-bench -p 512 -n 128 -d 0,4096 -fa 0,1 -r 5 --prio 2`, all layers on the GPU, F16 KV cache, Ryzen 7 5800X3D. Four passes were made; in passes 1 and 2 another session and Xbox Game Bar were active on the machine, and several tests lost 25 to 83% (F16 prefill at depth 0: 596 against 3618 tok/s). Passes 3 and 4 (high priority, quiet machine) agree within 1% on decode and 3% on prefill, and the tables use their mean. All four passes are in `results/7900xtx_windows/llama_bench/`.
+
+Decode (tg128), tokens per second, and the DRAM bandwidth this implies: bytes read per token = all weights except the embedding table (one row is read), plus the F16 KV cache at depth 4096 (0.54 GB):
+
+| Format | Weights per token | Depth 0, FA off | Depth 0, FA on | Depth 4096, FA off | Depth 4096, FA on |
+|---|---|---|---|---|---|
+| F16 | 15.01 GB | 52.9 (83%) | 53.8 (84%) | 41.1 (67%) | 50.4 (82%) |
+| Q8_0 | 7.97 GB | 90.2 (75%) | 93.1 (77%) | 60.6 (54%) | 82.5 (73%) |
+| Q4_K_M | 4.62 GB | 130.0 (63%) | 135.8 (65%) | 76.6 (41%) | 115.8 (62%) |
+| Q4_0 | 4.36 GB | 136.9 (62%) | 143.6 (65%) | 79.0 (40%) | 122.0 (62%) |
+
+Prefill (pp512), tokens per second, FA off / on: F16 3618 / 3597, Q8_0 3742 / 3881, Q4_K_M 3643 / 3747, Q4_0 3803 / 3966 at depth 0; 2207 / 2805, 2257 / 2979, 2215 / 2907, 2279 / 2978 at depth 4096.
+
+1. Decode at depth 0 reaches 84% of DRAM peak in F16, 77% in Q8_0 and 65% in Q4, each close to the low end of its matrix kernels at batch 1 in section 11 (F16 79 to 88%, Q8_0 73 to 85%, Q4_0 63 to 78%, Q4_K 60 to 77%). Most of the gap to the spec bandwidth is in the matrix kernels themselves, and the smaller formats lose more of it.
+2. Above the time the weights would take at 960 GB/s, every format pays 2.4 to 3.0 ms per token (F16 18.6 against 15.6 ms; Q4_0 7.0 against 4.5 ms). Q4 reads 3.4x fewer bytes than F16 and is 2.7x faster.
+3. Flash attention matters once the context grows. At depth 4096 it is worth 1.23x in F16, 1.36x in Q8_0, and 1.51x in Q4_K_M and 1.54x in Q4_0: with FA off, the Q4 models drop to 40 to 41% of DRAM peak. At depth 0 it gives 2 to 5%.
+4. Prefill is close across formats, 3597 to 3966 tok/s at depth 0, so on this card prefill speed does not depend on the weight format. FA is worth 1.27 to 1.32x at depth 4096.
