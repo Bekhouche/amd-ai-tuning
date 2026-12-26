@@ -286,3 +286,29 @@ Each cell is the median of 3 replays (default tuning) or 2 replays (512 MB). Rep
 3. With a 512 MB rotating buffer, the recorded times match DRAM speeds (for example 0.172 ms for 4096 x 14336, 682 GB/s), and the three runs give the same result to within 1 point on every shape, within 1 point of the best default-tuned CSV or above it. The solution IDs still differ in some runs, but the kernels chosen perform the same.
 4. One recorded time is not physical (4096 x 4096, 512 MB CSV 1: 0.0043 ms for a 32 MB weight). That run kept rocBLAS's default solution, which replays at 81%, so the result was not affected.
 5. In practice: for memory-bound shapes on a card with a large last-level cache, set `PYTORCH_TUNABLEOP_ROTATING_BUFFER_SIZE` above the cache size when tuning, and keep the CSV, since a saved CSV replays exactly.
+
+## 10. Small-batch HIP GEMV: batch 1 to 16 without padding or tuning
+
+Section 8.4 shows the default path stays at 36 to 65% unpadded for batch M = 1 to 16, and needs a 16-byte row pad to reach 72 to 88%. This section asks whether hand-written HIP kernels can hold DRAM speed across that range with the weights as they are. Three kernel families in `bench/gemv_gfx11.hip`, all FP16 in, FP32 accumulate, launched by `gemv_bandwidth.py --hip-kernel <name> --batch M`:
+
+- `gemv_f16_m<M>_r<R>` (`--hip-kernel gemv_f16_batch`): one wave per row (R rows per wave), each lane loads a 16-byte slice of W once and multiplies it against all M rows of x with `v_dot2_f32_f16`.
+- `gemv_f16_m<M>_lds` (`gemv_f16_batch_lds`): the same with R = 1, four W loads per lane issued first, and x staged in LDS once per block for each 1024-element K chunk.
+- `gemv_f16_m<M>_wmma` (`gemv_f16_batch_wmma`): `v_wmma_f32_16x16x16_f16` with a 16-row tile of W as A and X^T as B (batch columns above M are zero). One block covers 16 rows; its 8 waves split K, unroll 8 K steps, and the 8 partial tiles are summed through LDS. Each block starts its K range at its own offset and wraps (a StaggerU-style rotation).
+
+All runs: rotating weights (2 GB pool), HIP graph replay, % of 960 GB/s, N x K = 14336 x 4096 / 4096 x 14336 / 14336 x 2048, two runs each (they agree to within 1 point except one LDS cell, M = 8, K = 2048, run 2: 28%). Every HIP result is checked against `F.linear` in FP32. Raw output: `results/7900xtx_windows/batch_hip/`.
+
+| M | torch, pad 0 | torch, pad 8 | dot (R = 1) | dot + LDS | WMMA |
+|---|---|---|---|---|---|
+| 1 | 49 / 65 / 39 | 88 / 73 / 80 | 86 / 87 / 79 | **91 / 92 / 87** | 89 / 76 / 85 |
+| 2 | 48 / 65 / 39 | 88 / 73 / 80 | 86 / 87 / 77 | **90 / 91 / 87** | 89 / 76 / 85 |
+| 4 | 48 / 64 / 38 | 87 / 73 / 80 | 85 / 81 / 77 | **89 / 88 / 83** | 88 / 76 / 83 |
+| 8 | 47 / 63 / 37 | 87 / 73 / 79 | 79 / 77 / 68 | 82 / 76 / 72 | **84 / 74 / 80** |
+| 16 | 46 / 62 / 36 | 87 / 72 / 79 | 50 / 58 / 46 | 59 / 56 / 52 | **81 / 74 / 67** |
+
+All HIP columns are unpadded. Run 1 shown; run 2 in the raw files.
+
+1. Without padding and without tuning, the best HIP kernel at each M reaches 81 to 91% on the K = 4096 shape and 67 to 92% over all three, against 36 to 65% for the default path. Up to M = 4 it also beats the padded default path on every shape. At M = 8 it is within 3 points of it (ahead on two shapes); at M = 16 it is 6 and 12 points behind on the K = 4096 and K = 2048 shapes and 2 points ahead on 4096 x 14336.
+2. The dot kernels lose speed as M grows, because every 16-byte W vector needs M reads of x. At M = 16 that is about 15 TB/s of x traffic at full DRAM speed, through L2 (dot) or LDS (dot + LDS); staging x in LDS did not fix it (59% at best). WMMA reuses each x element across 16 rows inside the instruction, which is why it is flat from M = 1 to 16.
+3. Points 3 and 4 come from shorter exploratory runs (0.1 s per measurement, two repeats, 1 GB pool), not saved in `results/`. The first WMMA version (no rotation, one K step per loop) ran at 23 / 37 / 31% unpadded at M = 16 and 65 / 67 / 64% with a 16-byte pad: it reads 16 rows at the same column offset, one 8 KB stride apart, the same pattern as the Tensile kernel in section 8.3, and it hit the same penalty. Rotating each block's K start removed it (66 / 71 / 67% unpadded), the in-kernel equivalent of StaggerU in section 8.5. With the rotation on, padding no longer helps the WMMA kernel (81 / 71 / 75% at pad 8, M = 16).
+4. Unrolling the WMMA K loop mattered as much as the rotation. With 2, 4 and 8 K steps per iteration, M = 16 gave 76 / 70 / 64, 79 / 71 / 66 and 80 / 74 / 67%; 16 steps collapsed M < 16 to about 37%.
+5. In practice, on this card: for M <= 4 the LDS dot kernel, for M = 8 to 16 the WMMA kernel. Both need K to be a multiple of 1024, which holds for every Llama-3 linear layer.

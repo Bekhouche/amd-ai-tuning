@@ -1,0 +1,7 @@
+device: AMD Radeon RX 7900 XTX (gfx1100), torch 2.9.1+rocm7.2.1, HIP 7.2.53211-158bd99533, Windows
+device copy 2048 MB: 758 GB/s (79% of 960)
+
+      N      K   W MB  mode       torch graph  torch eager    hip graph    hip eager   GB/s (% of peak)
+  14336   4096    112  rotating     447 ( 47%)    436 ( 45%)    805 ( 84%)    810 ( 84%)
+   4096  14336    112  rotating     603 ( 63%)    596 ( 62%)    708 ( 74%)    703 ( 73%)
+  14336   2048     56  rotating     353 ( 37%)    349 ( 36%)    760 ( 79%)    771 ( 80%)

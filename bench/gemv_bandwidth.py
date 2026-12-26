@@ -45,9 +45,10 @@ ap.add_argument("--shapes", nargs="+", metavar="N,K")
 ap.add_argument("--pad-elems", type=int, default=0,
                 help="pad each weight row stride by this many elements (vLLM pads gfx11 rows by 64 FP16 when K*2 %% 2048 == 0, to stop cache aliasing); the torch path and the HIP kernel then read a strided [N, K] view; must be a multiple of 8")
 ap.add_argument("--dtype", default="float16", choices=["float16", "bfloat16"], help="torch path only; the HIP kernels are FP16")
-ap.add_argument("--hip-kernel", default="gemv_f16", choices=["gemv_f16", "gemv_f16_rowthread"], help="gemv_f16: one wave per row; gemv_f16_rowthread: one thread per row, K split --splits ways (stride probe)")
+ap.add_argument("--hip-kernel", default="gemv_f16", choices=["gemv_f16", "gemv_f16_rowthread", "gemv_f16_batch", "gemv_f16_batch_lds", "gemv_f16_batch_wmma"], help="gemv_f16: one wave per row; gemv_f16_rowthread: one thread per row, K split --splits ways (stride probe); gemv_f16_batch: batch 1, 2, 4, 8 or 16, --rows-per-wave rows per wave; gemv_f16_batch_lds: the same with x staged in LDS, K a multiple of 1024; gemv_f16_batch_wmma: WMMA tiles of 16 rows, K a multiple of 1024")
+ap.add_argument("--rows-per-wave", type=int, default=1, choices=[1, 2, 4], help="gemv_f16_batch: rows of W per wave")
 ap.add_argument("--splits", type=int, default=8, help="K splits for gemv_f16_rowthread")
-ap.add_argument("--batch", type=int, default=1, help="rows of x (M); the HIP kernels need 1")
+ap.add_argument("--batch", type=int, default=1, help="rows of x (M); gemv_f16 and gemv_f16_rowthread need 1, gemv_f16_batch takes 1, 2, 4, 8 or 16")
 ap.add_argument("--modes", nargs="+", default=["hot", "rotating"], choices=["hot", "rotating"])
 ap.add_argument("--json")
 a = ap.parse_args()
@@ -72,8 +73,9 @@ def load_hip():
 def hip_kernel(path):
     hip = load_hip()
     mod, fn = C.c_void_p(), C.c_void_p()
+    name = {"gemv_f16_batch": f"gemv_f16_m{a.batch}_r{a.rows_per_wave}", "gemv_f16_batch_lds": f"gemv_f16_m{a.batch}_lds", "gemv_f16_batch_wmma": f"gemv_f16_m{a.batch}_wmma"}.get(a.hip_kernel, a.hip_kernel)
     for err, what in ((hip.hipModuleLoad(C.byref(mod), os.path.abspath(path).encode()), "hipModuleLoad"),
-                      (hip.hipModuleGetFunction(C.byref(fn), mod, a.hip_kernel.encode()), "get " + a.hip_kernel)):
+                      (hip.hipModuleGetFunction(C.byref(fn), mod, name.encode()), "get " + name)):
         if err:
             sys.exit(f"{what} failed with HIP error {err}")
 
@@ -81,12 +83,22 @@ def hip_kernel(path):
         n, k = W.shape
         pw, px, py = C.c_void_p(W.data_ptr()), C.c_void_p(x.data_ptr()), C.c_void_p(y.data_ptr())
         assert W.stride(1) == 1 and W.stride(0) % 8 == 0, "HIP kernel needs unit column stride and a row stride multiple of 8"
+        assert x.is_contiguous(), "HIP kernel needs a contiguous x [M, K]"
         cn, ck8, cld8 = C.c_int(n), C.c_int(k // 8), C.c_int(W.stride(0) // 8)
         args = (C.c_void_p * 6)(*(C.addressof(v) for v in (pw, px, py, cn, ck8, cld8)))
         # Current stream at call time, so graph capture on a side stream records the launch.
         stream = C.c_void_p(torch.cuda.current_stream().cuda_stream)
         if a.hip_kernel == "gemv_f16":
             err = hip.hipModuleLaunchKernel(fn, (n + 7) // 8, 1, 1, 256, 1, 1, 0, stream, args, None)
+        elif a.hip_kernel == "gemv_f16_batch":  # 8 waves per block, rows_per_wave rows per wave
+            rpb = 8 * a.rows_per_wave
+            err = hip.hipModuleLaunchKernel(fn, (n + rpb - 1) // rpb, 1, 1, 256, 1, 1, 0, stream, args, None)
+        elif a.hip_kernel == "gemv_f16_batch_lds":  # one wave per row, K walked in 1024-element chunks
+            assert k % 1024 == 0, "gemv_f16_batch_lds needs K a multiple of 1024"
+            err = hip.hipModuleLaunchKernel(fn, (n + 7) // 8, 1, 1, 256, 1, 1, 0, stream, args, None)
+        elif a.hip_kernel == "gemv_f16_batch_wmma":  # 16 rows per block, K split over its 8 waves
+            assert k % 1024 == 0, "gemv_f16_batch_wmma needs K a multiple of 1024"
+            err = hip.hipModuleLaunchKernel(fn, (n + 15) // 16, 1, 1, 256, 1, 1, 0, stream, args, None)
         else:  # y is the FP32 partial buffer [splits, N]
             err = hip.hipModuleLaunchKernel(fn, (n + 255) // 256, a.splits, 1, 256, 1, 1, 0, stream, args, None)
         if err:
@@ -135,7 +147,10 @@ def main():
     if a.pad_elems % 8:
         sys.exit("--pad-elems must be a multiple of 8 (16-byte row alignment)")
     dt = getattr(torch, a.dtype)
-    hipk = hip_kernel(a.hsaco) if a.hsaco and dt == torch.float16 and a.batch == 1 else None
+    batched = a.hip_kernel.startswith("gemv_f16_batch")
+    if a.hsaco and batched and a.batch not in (1, 2, 4, 8, 16):
+        sys.exit("gemv_f16_batch is built for --batch 1, 2, 4, 8 or 16")
+    hipk = hip_kernel(a.hsaco) if a.hsaco and dt == torch.float16 and (a.batch == 1 or batched) else None
     side = torch.cuda.Stream()
 
     src = torch.empty(a.pool_mb * 2**20 // 2, dtype=dt, device="cuda").normal_()
@@ -162,7 +177,7 @@ def main():
 
         calls = {"torch": lambda W, y: torch.matmul(x, W.t(), out=y.view(a.batch, -1))}
         if hipk:
-            if a.hip_kernel == "gemv_f16":
+            if a.hip_kernel != "gemv_f16_rowthread":
                 yh = ys
                 out = lambda y: y
             else:  # FP32 partials, summed only for the check; the timed call is the GEMV pass
@@ -171,7 +186,7 @@ def main():
             yidx = {id(y): i for i, y in enumerate(ys)}
             calls["hip"] = lambda W, y: hipk(W, x, yh[yidx[id(y)]])
             hipk(Ws[0], x, yh[0]); torch.cuda.synchronize()
-            ref = F.linear(x.float(), Ws[0].float()).squeeze(0)
+            ref = F.linear(x.float(), Ws[0].float()).reshape(-1)  # [M * N], the layout of y
             err = (out(yh[0]).float() - ref).abs().max().item() / ref.abs().max().item()
             assert err < 1e-2, f"HIP GEMV mismatch at {n}x{k}: rel err {err:.3g}"
 
@@ -190,7 +205,7 @@ def main():
 
     meta = {"device": p.name, "arch": p.gcnArchName, "torch": torch.__version__, "hip": torch.version.hip,
             "os": platform.platform(), "python": sys.version.split()[0], "peak_gbs": a.peak_gbs,
-            "pool_mb": a.pool_mb, "pad_elems": a.pad_elems, "modes": a.modes, "dtype": a.dtype, "batch": a.batch, "hip_kernel": a.hip_kernel if hipk else None, "splits": a.splits if hipk and a.hip_kernel != "gemv_f16" else None, "seconds": a.seconds, "reps": a.reps, "copy_gbs": copy_gbs,
+            "pool_mb": a.pool_mb, "pad_elems": a.pad_elems, "modes": a.modes, "dtype": a.dtype, "batch": a.batch, "hip_kernel": a.hip_kernel if hipk else None, "splits": a.splits if hipk and a.hip_kernel == "gemv_f16_rowthread" else None, "rows_per_wave": a.rows_per_wave if hipk and a.hip_kernel == "gemv_f16_batch" else None, "seconds": a.seconds, "reps": a.reps, "copy_gbs": copy_gbs,
             "note": "GB/s = (W + x + y bytes) / median wall time per call; graph = HIP graph replay, eager = Python launches"}
     if a.json:
         with open(a.json, "w") as f:
