@@ -312,3 +312,77 @@ All HIP columns are unpadded. Run 1 shown; run 2 in the raw files.
 3. Points 3 and 4 come from shorter exploratory runs (0.1 s per measurement, two repeats, 1 GB pool), not saved in `results/`. The first WMMA version (no rotation, one K step per loop) ran at 23 / 37 / 31% unpadded at M = 16 and 65 / 67 / 64% with a 16-byte pad: it reads 16 rows at the same column offset, one 8 KB stride apart, the same pattern as the Tensile kernel in section 8.3, and it hit the same penalty. Rotating each block's K start removed it (66 / 71 / 67% unpadded), the in-kernel equivalent of StaggerU in section 8.5. With the rotation on, padding no longer helps the WMMA kernel (81 / 71 / 75% at pad 8, M = 16).
 4. Unrolling the WMMA K loop mattered as much as the rotation. With 2, 4 and 8 K steps per iteration, M = 16 gave 76 / 70 / 64, 79 / 71 / 66 and 80 / 74 / 67%; 16 steps collapsed M < 16 to about 37%.
 5. In practice, on this card: for M <= 4 the LDS dot kernel, for M = 8 to 16 the WMMA kernel. Both need K to be a multiple of 1024, which holds for every Llama-3 linear layer.
+
+## 11. llama.cpp HIP kernels at decode shapes
+
+Sections 5 to 10 time torch and our own kernels. This section asks how llama.cpp's own MUL_MAT kernels do on the same card, with weights read from DRAM, for F16, Q8_0, Q4_0 and Q4_K at batch 1 to 16.
+
+**Build** (llama.cpp commit `9835ebd`, 2026-12-26, source unmodified). The pip ROCm SDK (`rocm-sdk[devel]` 7.2.1, unpacked by `python -m rocm_sdk init` into `site-packages/_rocm_sdk_devel`) is a complete Windows HIP SDK with gfx1100 targets. From a VS 2026 x64 prompt, with `HIP_PATH` set to that folder, `HIP_PLATFORM=amd`, and its `bin` and `lib/llvm/bin` on `PATH`:
+
+```
+cmake -S . -B build-hip -G Ninja -DGGML_HIP=ON -DGPU_TARGETS=gfx1100 -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ ^
+  -DCMAKE_BUILD_TYPE=Release -DCMAKE_PREFIX_PATH=%HIP_PATH% -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=ON ^
+  -DCMAKE_CXX_FLAGS="-I<repo>/bench/msvc_shim"
+cmake --build build-hip --target test-backend-ops llama-bench
+```
+
+The include flag is a local workaround for MSVC 14.51: its `<cmath>` adds constexpr `isgreater`, `isless` and four related overloads under `__clang__`, which HIP mode makes `__host__ __device__`, so they clash with clang's HIP math wrapper. `bench/msvc_shim/cmath` renames them around the real header. With it, `test-backend-ops test -o MUL_MAT -b ROCm0` passes 3940/3940 against the CPU backend.
+
+**Harness.** `test-backend-ops perf` repeats one MUL_MAT node on the same weight, so any weight below the 96 MB Infinity Cache is timed from cache. `bench/ggml_mulmat_bw.cpp` builds one ggml graph holding 2 GB of distinct weight copies, each used once, as decode walks the layers, with x in F32 as llama.cpp keeps it. It checks the first output against a host FP32 product, warms up 0.3 s, and reports the median of 9 samples of at least 50 ms. GB/s counts the weight in its stored format plus x and y in F32. Kernel names come from the HIP runtime log (`AMD_LOG_LEVEL=3`). Eager graph launches, no HIP graphs (`GGML_HIP_GRAPHS` is off by default). Raw output: `results/7900xtx_windows/llamacpp/`. Two runs agree within 1.6 points on every cell.
+
+% of 960 GB/s, N x K = 14336 x 4096 / 4096 x 14336 / 4096 x 4096 (run 1):
+
+| Batch | F16 | Q8_0 | Q4_0 | Q4_K |
+|---|---|---|---|---|
+| 1 | 88 / 87 / 79 | 85 / 85 / 73 | 78 / 76 / 63 | 77 / 71 / 60 |
+| 2 | 86 / 86 / 77 | 83 / 78 / 72 | 77 / 72 / 62 | 67 / 64 / 52 |
+| 3 | 80 / 83 / 73 | 81 / 76 / 69 | 74 / 68 / 56 | 66 / 64 / 52 |
+| 4 | 79 / 73 / 72 | 80 / 75 / 65 | 71 / 65 / 54 | 66 / 63 / 52 |
+| 5 | 78 / 73 / 70 | 79 / 72 / 63 | 64 / 60 / 52 | 65 / 63 / 52 |
+| 8 | 77 / 72 / 70 | 67 / 61 / 57 | 46 / 44 / 40 | 64 / 63 / 51 |
+| 16 | 46 / 57 / 41 | 72 / 63 / 57 | 53 / 38 / 34 | 52 / 46 / 40 |
+
+Kernels on 14336 x 4096, by batch:
+
+| Type | Batch 1 | 2 to 3 | 4 to 8 | 16 |
+|---|---|---|---|---|
+| F16 | `mul_mat_vec_f` | `mul_mat_vec_f` | `mul_mat_f` | x converted to F16, then hipBLAS (`Cijk_Alik_Bljk_HB_MT64x64x32_MI16x16x16`) |
+| Q8_0, Q4_0 | `mul_mat_vec_q` | `mul_mat_vec_q` | `mul_mat_vec_q` | `mul_mat_q` |
+| Q4_K | `mul_mat_vec_q` | `mul_mat_q_few_wmma` | `mul_mat_q_few_wmma` | `mul_mat_q_few_wmma` |
+
+Quantized types also run one kernel per call that quantizes x to Q8_1.
+
+1. llama.cpp's F16 vector kernel does not show the 2 KB-stride penalty: 88 / 87 / 79% at batch 1 on unpadded rows, against 49 / 65% for torch on the same weights (section 10). It is within 3 to 5 points of our LDS kernel on the two large shapes.
+2. The penalty appears where llama.cpp hands F16 to hipBLAS. At batch 16 on 14336 x 4096 the call takes 267 us against 159 us at batch 8, and reaches 46%, the same as torch unpadded at M = 16 (46%, section 10). The kernel is the `MT64x64x32` Tensile family of section 8.3.
+3. Q4_K loses 10 points from batch 1 to batch 2 on the large shapes (77 to 67%), where it switches from the vector kernel to the WMMA tile kernel. Q8_0 and Q4_0 stay on the vector kernel to batch 8, and lose the most at batch 8 itself (Q4_0: 46 / 44 / 40%).
+4. In bandwidth terms the quantized types are below F16, but they read less: at batch 1 on 14336 x 4096, F16 takes 139 us, Q8_0 76 us, Q4_0 and Q4_K 44 to 45 us. Q4 is 3.1x faster than F16 while its weight is 3.6x smaller.
+5. The cache-hot numbers are not decode numbers. llama.cpp's own perf cases on 4096 x 14336 (`test-backend-ops perf -o MUL_MAT`, output in `test_backend_ops_perf_4096x14336.txt`) agree with this harness for F16 (112 MiB, larger than the cache: ratio 0.99 to 1.08). For the quantized types, whose weights fit in the cache, they report Q8_0 2.5x, Q4_0 2.1x and Q4_K 1.6x faster at batch 1 than with weights from DRAM (217%, 161% and 111% of DRAM peak by weight bytes alone).
+6. The per-node floor is small: a 64 x 1024 F16 MUL_MAT costs 2.1 us per node in an eager graph of 512 nodes.
+
+## 12. vLLM's ROCm skinny GEMM (wvSplitK) on gfx1100
+
+vLLM routes FP16 and BF16 decode GEMMs on ROCm through `rocm_unquantized_gemm_impl` (`vllm/model_executor/layers/utils.py`, commit `c75d81d160`). On gfx11, for n tokens and an [m, k] weight:
+
+- `wvSplitK` (`csrc/rocm/skinny_gemms.cuh`) when 0 < n <= 5, m == 1 or m > 8, k % 8 == 0, and the weight is contiguous or, on gfx11 only, has unit column stride (padded rows allowed).
+- For 1 < n <= 5, `lmhead_skinny_guard_permits` keeps wvSplitK only when the weight is below the L3 size, read through amdsmi (fallback 256 MiB if amdsmi cannot be read). On a 7900 XTX that limit would be 96 MB.
+- `LLMM1` (n == 1, k <= 8192) is tested after wvSplitK, so on gfx11 at n = 1 it does not run.
+- Otherwise `F.linear`. `swmmac_gemm` (n = 5 to 8) is RDNA4 only.
+- `maybe_pad_weight_avoid_cache_aliasing` pads gfx11 weight rows by one 128 B line (64 FP16) when the row is a multiple of 2 KB.
+
+We have no Linux on this box, so we ran the kernels outside vLLM. `bench/vllm_skinny/build.bat` downloads `skinny_gemms.cuh` at that commit (nothing from vLLM is stored in this repo), compiles it with stand-in headers for its torch includes, and builds `vllm_skinny.dll` with one C entry point. `wvsplitk_launch.hip` repeats vLLM's host-side tile choice for wave32 FP16 (YTILE, UNRL and the sml_ / hf_ / big_ variant, from the per-CU row count and the LDS fit), with the CU count torch reports (48). `gemv_bandwidth.py --vllm-dll` times it next to torch and checks it against `F.linear`. Rotating 2 GB pool, HIP graph replay, two runs, which agree within 2 points except on 128256 x 4096 (up to 9 points). Raw output, with the kernel each case used: `results/7900xtx_windows/vllm_skinny/`.
+
+% of 960 GB/s, run 1; pad = 64 FP16 per row, as vLLM pads on gfx11:
+
+| N x K | torch, pad 0 | torch, pad 64 | wvSplitK n = 1, pad 0 | wvSplitK n = 2 to 5, pad 0 | wvSplitK n = 2 to 5, pad 64 |
+|---|---|---|---|---|---|
+| 14336 x 4096 | 47 to 51 | 83 to 85 | 92 | 87 to 89 | 91 to 94 |
+| 4096 x 14336 | 63 to 64 | 66 to 67 | 92 | 90 to 91 | 92 to 93 |
+| 14336 x 2048 | 37 to 39 | 71 to 72 | 88 | 80 to 83 | 87 to 88 |
+| 128256 x 4096 | 48 to 52 | 77 to 85 | 87 | 85 to 94 | 87 to 88 |
+| 4096 x 4096 | 79 to 80 | 74 to 75 | 83 | 74 to 80 | 84 to 86 |
+
+1. wvSplitK does not need the pad: unpadded it reaches 80 to 92% on the shapes larger than the cache, where torch drops to 37 to 64%. vLLM's 128 B pad adds 1 to 7 points on the three layer shapes; on lm_head it changes the result by -8 to +2 points, within the run-to-run spread there.
+2. At n = 1 to 4 it is level with our kernels of section 10 (dot + LDS: 91 / 92 / 87 at n = 1, 89 / 88 / 83 at n = 4; wvSplitK 92 / 92 / 88 and 87 / 90 / 80), not ahead.
+3. With eager launches from Python it stays at 76 to 92% on the four large shapes.
+4. The L3 guard works against this card. At n = 2 to 5 every Llama-3-8B layer above 96 MB (gate, up and down at 112 MiB, lm_head) would leave wvSplitK, which holds 85 to 94% there unpadded, for `F.linear`, which gave 47 to 64% unpadded and 66 to 85% with the pad. Whether amdsmi reports the 96 MB Infinity Cache as an L3 data cache on Linux, we could not check here; if it does not, the guard uses 256 MiB and only lm_head leaves.
+5. The tile choice on this card: YTILE 2 at n = 1, YTILE 4 at n = 2 to 5 (UNRL 1 at n = 4), all the `sml_` variant, except 4096 x 14336 at n = 3 to 5, where x no longer fits in LDS and the `big_` variant runs.

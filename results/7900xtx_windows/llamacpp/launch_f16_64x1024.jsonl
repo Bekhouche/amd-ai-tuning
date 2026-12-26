@@ -1,0 +1,1 @@
+{"type": "f16", "n": 64, "k": 1024, "batch": 1, "pool_copies": 512, "weight_mb": 0.12, "us": 2.073, "gbs": 65.3, "pct_peak": 6.8, "rel_err": 0.000632}

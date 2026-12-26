@@ -1,0 +1,33 @@
+// Local build workaround, not part of llama.cpp. MSVC 14.51 <cmath> adds constexpr overloads of
+// isgreater, isgreaterequal, isless, islessequal, islessgreater and isunordered under __clang__.
+// In HIP mode clang makes constexpr functions __host__ __device__, and these clash with the __device__
+// overloads in clang's HIP math wrapper. llama.cpp uses none of the six, so in HIP compiles MSVC's copies
+// are renamed while its <cmath> is read; host-only forwarders keep its using-declarations valid.
+#pragma once
+#if defined(__HIP__)
+#include <math.h>
+#define SHIM_FWD(n) template <class A_, class B_> inline bool shim_##n(A_ a, B_ b) { return ::n(a, b); }
+SHIM_FWD(isgreater) SHIM_FWD(isgreaterequal) SHIM_FWD(isless) SHIM_FWD(islessequal) SHIM_FWD(islessgreater) SHIM_FWD(isunordered)
+#undef SHIM_FWD
+#define __builtin_shim_isgreater __builtin_isgreater  // MSVC's overload bodies paste __builtin_##NAME
+#define __builtin_shim_isgreaterequal __builtin_isgreaterequal  // MSVC's overload bodies paste __builtin_##NAME
+#define __builtin_shim_isless __builtin_isless  // MSVC's overload bodies paste __builtin_##NAME
+#define __builtin_shim_islessequal __builtin_islessequal  // MSVC's overload bodies paste __builtin_##NAME
+#define __builtin_shim_islessgreater __builtin_islessgreater  // MSVC's overload bodies paste __builtin_##NAME
+#define __builtin_shim_isunordered __builtin_isunordered  // MSVC's overload bodies paste __builtin_##NAME
+#define isgreater shim_isgreater
+#define isgreaterequal shim_isgreaterequal
+#define isless shim_isless
+#define islessequal shim_islessequal
+#define islessgreater shim_islessgreater
+#define isunordered shim_isunordered
+#include_next <cmath>
+#undef isgreater
+#undef isgreaterequal
+#undef isless
+#undef islessequal
+#undef islessgreater
+#undef isunordered
+#else
+#include_next <cmath>
+#endif

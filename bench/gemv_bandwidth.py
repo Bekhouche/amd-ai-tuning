@@ -9,8 +9,9 @@ per token and used for 2 FLOPs, so the right unit is GB/s, not TFLOPS. Two modes
             so each call reads W from DRAM, as in real decode across layers.
 
 Backends: torch.matmul (whatever BLAS torch picks; on Windows the choice cannot be
-forced, preferred_blas_library is ignored there) and a hand-written HIP kernel
-(gemv_gfx11.hip, launched through the HIP module API).
+forced, preferred_blas_library is ignored there), a hand-written HIP kernel
+(gemv_gfx11.hip, launched through the HIP module API) and, with --vllm-dll, vLLM's
+wvSplitK skinny GEMM (vllm_skinny/, batch 1 to 5, the tile vLLM picks on gfx11).
 
 Timing: wall clock, not HIP events. On Windows, events around single short kernels
 gave negative and 1 us readings. Two numbers per case:
@@ -50,6 +51,7 @@ ap.add_argument("--rows-per-wave", type=int, default=1, choices=[1, 2, 4], help=
 ap.add_argument("--splits", type=int, default=8, help="K splits for gemv_f16_rowthread")
 ap.add_argument("--batch", type=int, default=1, help="rows of x (M); gemv_f16 and gemv_f16_rowthread need 1, gemv_f16_batch takes 1, 2, 4, 8 or 16")
 ap.add_argument("--modes", nargs="+", default=["hot", "rotating"], choices=["hot", "rotating"])
+ap.add_argument("--vllm-dll", help="vllm_skinny.dll from vllm_skinny/build.bat; adds vLLM's wvSplitK as a backend (FP16, --batch 1 to 5)")
 ap.add_argument("--json")
 a = ap.parse_args()
 
@@ -106,6 +108,24 @@ def hip_kernel(path):
     return run
 
 
+def vllm_kernel(path, cu):
+    """vLLM's wvSplitK, launched through the C entry point in vllm_skinny/wvsplitk_launch.hip."""
+    lib = C.CDLL(os.path.abspath(path))  # imports amdhip64_7.dll by name, so it shares torch's HIP runtime
+    f = lib.vllm_wvsplitk_f16
+    f.argtypes = [C.c_void_p] * 3 + [C.c_int] * 5 + [C.c_void_p, C.POINTER(C.c_int)]
+    choice = C.c_int(-1)
+
+    def run(W, x, y):
+        n, k = W.shape
+        assert W.stride(1) == 1 and x.is_contiguous()
+        err = f(W.data_ptr(), x.data_ptr(), y.data_ptr(), n, k, W.stride(0), x.shape[0], cu,
+                torch.cuda.current_stream().cuda_stream, C.byref(choice))
+        if err:
+            sys.exit(f"vllm_wvsplitk_f16 failed with error {err}")
+    run.choice = choice  # YTILE * 100 + UNRL * 10 + variant (0 sml_, 1 hf_, 2 big_)
+    return run
+
+
 def wall_per_call(fn, calls_per_fn):
     """Median wall seconds per call over --reps runs of fn(); fn issues calls_per_fn calls."""
     fn(); torch.cuda.synchronize()
@@ -151,6 +171,9 @@ def main():
     if a.hsaco and batched and a.batch not in (1, 2, 4, 8, 16):
         sys.exit("gemv_f16_batch is built for --batch 1, 2, 4, 8 or 16")
     hipk = hip_kernel(a.hsaco) if a.hsaco and dt == torch.float16 and (a.batch == 1 or batched) else None
+    vk = vllm_kernel(a.vllm_dll, p.multi_processor_count) if a.vllm_dll and dt == torch.float16 and 1 <= a.batch <= 5 else None
+    if a.vllm_dll and not vk:
+        sys.exit("--vllm-dll needs --dtype float16 and --batch 1 to 5, as vLLM's wvSplitK")
     side = torch.cuda.Stream()
 
     src = torch.empty(a.pool_mb * 2**20 // 2, dtype=dt, device="cuda").normal_()
@@ -161,7 +184,7 @@ def main():
     torch.cuda.empty_cache()
     print(f"device copy {a.pool_mb} MB: {copy_gbs:.0f} GB/s ({100 * copy_gbs / a.peak_gbs:.0f}% of {a.peak_gbs:.0f})\n")
 
-    backends = ["torch"] + (["hip"] if hipk else [])
+    backends = ["torch"] + (["hip"] if hipk else []) + (["vllm"] if vk else [])
     rows = []
     hdr = "".join(f"{b + ' ' + t:>13s}" for b in backends for t in ("graph", "eager"))
     print(f"{'N':>7s}{'K':>7s}{'W MB':>7s}  {'mode':9s}{hdr}   GB/s (% of peak)")
@@ -190,6 +213,15 @@ def main():
             err = (out(yh[0]).float() - ref).abs().max().item() / ref.abs().max().item()
             assert err < 1e-2, f"HIP GEMV mismatch at {n}x{k}: rel err {err:.3g}"
 
+        vchoice = None
+        if vk:
+            calls["vllm"] = lambda W, y: vk(W, x, y)
+            vk(Ws[0], x, ys[0]); torch.cuda.synchronize()
+            vchoice = vk.choice.value
+            ref = F.linear(x.float(), Ws[0].float()).reshape(-1)
+            err = (ys[0].float() - ref).abs().max().item() / ref.abs().max().item()
+            assert err < 1e-2, f"vLLM wvSplitK mismatch at {n}x{k}: rel err {err:.3g}"
+
         for mode in a.modes:
             pool = [(Ws[0], ys[0])] if mode == "hot" else list(zip(Ws, ys))
             res, cells = {}, ""
@@ -199,13 +231,13 @@ def main():
                           for t, s in (("graph", g), ("eager", e))}
                 cells += "".join(f"{res[b][t]['gbs']:7.0f} ({res[b][t]['pct_peak']:3.0f}%)" for t in ("graph", "eager"))
             print(f"{n:7d}{k:7d}{wbytes / 2**20:7.0f}  {mode:9s}{cells}")
-            rows.append({"n": n, "k": k, "weight_mb": wbytes / 2**20, "mode": mode, "pool_copies": len(pool), "results": res})
+            rows.append({"n": n, "k": k, "weight_mb": wbytes / 2**20, "mode": mode, "pool_copies": len(pool), "vllm_choice": vchoice, "results": res})
         del Ws, ys, calls
         torch.cuda.empty_cache()
 
     meta = {"device": p.name, "arch": p.gcnArchName, "torch": torch.__version__, "hip": torch.version.hip,
             "os": platform.platform(), "python": sys.version.split()[0], "peak_gbs": a.peak_gbs,
-            "pool_mb": a.pool_mb, "pad_elems": a.pad_elems, "modes": a.modes, "dtype": a.dtype, "batch": a.batch, "hip_kernel": a.hip_kernel if hipk else None, "splits": a.splits if hipk and a.hip_kernel == "gemv_f16_rowthread" else None, "rows_per_wave": a.rows_per_wave if hipk and a.hip_kernel == "gemv_f16_batch" else None, "seconds": a.seconds, "reps": a.reps, "copy_gbs": copy_gbs,
+            "pool_mb": a.pool_mb, "pad_elems": a.pad_elems, "modes": a.modes, "dtype": a.dtype, "batch": a.batch, "hip_kernel": a.hip_kernel if hipk else None, "splits": a.splits if hipk and a.hip_kernel == "gemv_f16_rowthread" else None, "rows_per_wave": a.rows_per_wave if hipk and a.hip_kernel == "gemv_f16_batch" else None, "vllm": bool(vk), "cu_count": p.multi_processor_count, "seconds": a.seconds, "reps": a.reps, "copy_gbs": copy_gbs,
             "note": "GB/s = (W + x + y bytes) / median wall time per call; graph = HIP graph replay, eager = Python launches"}
     if a.json:
         with open(a.json, "w") as f:
