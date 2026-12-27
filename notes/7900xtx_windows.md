@@ -328,7 +328,7 @@ cmake --build build-hip --target test-backend-ops llama-bench
 
 The include flag is a local workaround for MSVC 14.51: its `<cmath>` adds constexpr `isgreater`, `isless` and four related overloads under `__clang__`, which HIP mode makes `__host__ __device__`, so they clash with clang's HIP math wrapper. `bench/msvc_shim/cmath` renames them around the real header. With it, `test-backend-ops test -o MUL_MAT -b ROCm0` passes 3940/3940 against the CPU backend.
 
-**Harness.** `test-backend-ops perf` repeats one MUL_MAT node on the same weight, so any weight below the 96 MB Infinity Cache is timed from cache. `bench/ggml_mulmat_bw.cpp` builds one ggml graph holding 2 GB of distinct weight copies, each used once, as decode walks the layers, with x in F32 as llama.cpp keeps it. It checks the first output against a host FP32 product, warms up 0.3 s, and reports the median of 9 samples of at least 50 ms. GB/s counts the weight in its stored format plus x and y in F32. Kernel names come from the HIP runtime log (`AMD_LOG_LEVEL=3`). Eager graph launches, no HIP graphs (`GGML_HIP_GRAPHS` is off by default). Raw output: `results/7900xtx_windows/llamacpp/`. Two runs agree within 1.6 points on every cell.
+**Harness.** `test-backend-ops perf` repeats one MUL_MAT node on the same weight, so any weight below the 96 MB Infinity Cache is timed from cache. `bench/ggml_mulmat_bw.cpp` builds one ggml graph holding 2 GB of distinct weight copies, each used once, as decode walks the layers, with x in F32 as llama.cpp keeps it. It checks the first output against a host FP32 product, warms up 0.3 s, and reports the median of 9 samples of at least 50 ms. GB/s counts the weight in its stored format plus x and y in F32. Kernel names come from the HIP runtime log (`AMD_LOG_LEVEL=3`). HIP graphs are on: `GGML_HIP_GRAPHS` defaults to ON at this commit (an earlier version of this note said off; the HIP log of a later run shows `hipGraphLaunch` calls from this harness too). Section 13.1 measures graphs on against off: under 1% at decode. Raw output: `results/7900xtx_windows/llamacpp/`. Two runs agree within 1.6 points on every cell.
 
 % of 960 GB/s, N x K = 14336 x 4096 / 4096 x 14336 / 4096 x 4096 (run 1):
 
@@ -357,7 +357,7 @@ Quantized types also run one kernel per call that quantizes x to Q8_1.
 3. Q4_K loses 10 points from batch 1 to batch 2 on the large shapes (77 to 67%), where it switches from the vector kernel to the WMMA tile kernel. Q8_0 and Q4_0 stay on the vector kernel to batch 8, and lose the most at batch 8 itself (Q4_0: 46 / 44 / 40%).
 4. In bandwidth terms the quantized types are below F16, but they read less: at batch 1 on 14336 x 4096, F16 takes 139 us, Q8_0 76 us, Q4_0 and Q4_K 44 to 45 us. Q4 is 3.1x faster than F16 while its weight is 3.6x smaller.
 5. The cache-hot numbers are not decode numbers. llama.cpp's own perf cases on 4096 x 14336 (`test-backend-ops perf -o MUL_MAT`, output in `test_backend_ops_perf_4096x14336.txt`) agree with this harness for F16 (112 MiB, larger than the cache: ratio 0.99 to 1.08). For the quantized types, whose weights fit in the cache, they report Q8_0 2.5x, Q4_0 2.1x and Q4_K 1.6x faster at batch 1 than with weights from DRAM (217%, 161% and 111% of DRAM peak by weight bytes alone).
-6. The per-node floor is small: a 64 x 1024 F16 MUL_MAT costs 2.1 us per node in an eager graph of 512 nodes.
+6. The per-node floor is small: a 64 x 1024 F16 MUL_MAT costs 2.1 us per node in one ggml graph of 512 nodes (HIP graphs on, the default).
 
 ## 12. vLLM's ROCm skinny GEMM (wvSplitK) on gfx1100
 
@@ -413,7 +413,7 @@ Prefill (pp512), tokens per second, FA off / on: F16 3618 / 3597, Q8_0 3742 / 38
 
 ### 13.1 HIP graphs: launch cost is not the residual
 
-Point 2 above leaves 2.4 to 3.0 ms per token above the time the weights take at 960 GB/s. To see how much of it is CPU launch cost, llama.cpp was built a second time with `-DGGML_HIP_GRAPHS=ON` (folder `build-hip-graphs`, same commit). The same binary runs with graphs on, and with graphs off when `GGML_CUDA_DISABLE_GRAPHS=1` is set, so the pair differs only in that switch; the two settings run back to back for each model. The HIP runtime log confirms graph launches with graphs on (64 `hipGraphLaunch` calls in a 16-token run) and none with them off. `llama-bench -p 0 -n 128 -d 0,4096 -fa 0,1 -r 5 --prio 2`, two passes; pass 2 reproduces the clean numbers above within 1%, while pass 1 ran 1 to 4% lower in both settings, with paired differences of -4.9 to +3.3% (raw: `graphs{on,off}_*`).
+Point 2 above leaves 2.4 to 3.0 ms per token above the time the weights take at 960 GB/s. To see how much of it is CPU launch cost, graphs were switched on and off in one binary. `GGML_HIP_GRAPHS` defaults to ON at this commit, so `build-hip` above already ran with graphs; a second build with the flag set explicitly (folder `build-hip-graphs`, same commit) was used for this test. The same binary runs with graphs on, and with graphs off when `GGML_CUDA_DISABLE_GRAPHS=1` is set, so the pair differs only in that switch; the two settings run back to back for each model. The HIP runtime log confirms graph launches with graphs on (64 `hipGraphLaunch` calls in a 16-token run) and none with them off. `llama-bench -p 0 -n 128 -d 0,4096 -fa 0,1 -r 5 --prio 2`, two passes; pass 2 reproduces the clean numbers above within 1%, while pass 1 ran 1 to 4% lower in both settings, with paired differences of -4.9 to +3.3% (raw: `graphs{on,off}_*`).
 
 Pass 2, graphs on against off:
 
@@ -440,3 +440,30 @@ Pass 2, graphs on against off:
 1. A quantized KV cache costs 0.30 to 0.44 ms per token at depth 0, where there is little KV to read, and saves 0.13 to 0.48 ms at depth 4096. At 960 GB/s, reading 4096 tokens of Q8_0 or Q4_0 KV instead of F16 would save 0.26 or 0.40 ms, the same order as the measured savings.
 2. At depth 4096 the F16 KV cache is 0.54 GB against 4.36 GB of Q4_0 weights; reading it takes about 0.56 ms of the 8.2 ms per token. KV reads are part of the cost of depth, but the weights still dominate decode at this context length.
 3. For Q4 models on this card, a Q4_0 KV cache gains 4 to 6% at 4096 tokens and loses 4 to 6% at short context.
+
+### 13.3 Where a quantized KV cache starts to pay
+
+Section 13.2 measured only depth 0 and 4096. Interpolating linearly between them puts the break-even of a Q4_0 KV cache near 1.6k tokens for the Q4_0 model and near 2.3k for Q4_K_M. Here decode is measured at seven depths: `llama-bench -p 0 -n 64 -d 0,512,1024,1536,2048,3072,4096 -fa 1 -ctk X -ctv X -r 3 --prio 2`, baseline build, two passes, run with the CPU idle (raw: `kvdepth_*`). The passes agree within 4.6% (median 1.7%). With 64 generated tokens instead of 128, the depth-0 F16 numbers are 2% below section 13.2. Tokens per second, mean of the two passes, F16 / Q8_0 / Q4_0 KV, and the change in ms per token against F16 (positive: slower):
+
+| Depth | Q4_0 model | ms vs F16 | Q4_K_M model | ms vs F16 |
+|---|---|---|---|---|
+| 0 | 139.8 / 130.1 / 133.1 | +0.54 / +0.36 | 133.3 / 126.6 / 125.9 | +0.40 / +0.44 |
+| 512 | 136.0 / 134.6 / 132.2 | +0.07 / +0.21 | 130.9 / 123.2 / 124.1 | +0.48 / +0.42 |
+| 1024 | 135.3 / 133.9 / 132.8 | +0.08 / +0.14 | 130.1 / 122.8 / 122.8 | +0.46 / +0.46 |
+| 1536 | 135.2 / 131.6 / 131.7 | +0.20 / +0.19 | 127.3 / 121.6 / 121.3 | +0.37 / +0.39 |
+| 2048 | 133.3 / 131.1 / 131.1 | +0.13 / +0.13 | 125.0 / 118.9 / 122.6 | +0.41 / +0.16 |
+| 3072 | 130.0 / 127.5 / 128.1 | +0.15 / +0.12 | 121.7 / 119.3 / 120.9 | +0.17 / +0.06 |
+| 4096 | 120.2 / 126.4 / 126.0 | -0.40 / -0.38 | 114.5 / 116.3 / 116.7 | -0.14 / -0.16 |
+
+Q4_0 model, F16 KV, finer depths (one run, `-r 5`, stddev 0.2 to 1.5 tok/s, raw: `kvstep_q4_0_kvf16.*`):
+
+| Depth | 3072 | 3328 | 3584 | 3712 | 3840 | 3968 | 4096 |
+|---|---|---|---|---|---|---|---|
+| tok/s | 130.0 | 127.9 | 127.3 | 127.4 | 123.3 | 124.0 | 120.5 |
+
+1. On this card both quantized caches pay off only between 3072 and 4096 tokens, for both models. Up to 3072 they are slower than F16 or level with it. The linear estimate from two depths (1.6k to 2.3k) is too early.
+2. The F16 cost of depth is not linear. For the Q4_0 model, going from depth 0 to 3072 adds 0.54 ms per token, close to the 0.43 ms that reading 3072 tokens of F16 KV takes at 960 GB/s; going from 3072 to 4096 adds another 0.63 ms, against 0.14 ms of extra bytes. The finer sweep shows two drops of about 3%, between 3712 and 3840 and between 3968 and 4096, rather than a smooth slope. The quantized caches grow smoothly over the same range.
+3. The decode attention kernel is the same at depth 3072 and 4096 (`flash_attn_tile<128,128,1,4>` with `flash_attn_combine_results`, from the HIP runtime log). Its grid grows with the context: 52 x 8 blocks at 3072 and 66 x 8 at 4096, one block per 64-token KV tile and KV head. Why the cost rises in steps is not identified here; the HIP log gives no kernel times on Windows.
+4. So the depth-4096 saving of a quantized cache in section 13.2 comes mostly from the F16 path getting slower past about 3.7k tokens, not from a constant overhead that the bytes saved must first pay back. For the Q4_0 model the penalty of a quantized cache falls from 0.36 to 0.54 ms at depth 0 to 0.07 to 0.21 ms from 512 to 3072 tokens; for Q4_K_M it stays at 0.37 to 0.48 ms up to 1536 tokens, then falls. Differences under about 0.2 ms are within the pass-to-pass spread.
+
+`GGML_HIP_GRAPHS` defaults to ON at this commit, so `build-hip` (the baseline build in sections 11 and 13) runs with HIP graphs; section 13.1 shows that switching them off changes decode by under 1%.
