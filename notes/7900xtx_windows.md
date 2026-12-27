@@ -410,3 +410,33 @@ Prefill (pp512), tokens per second, FA off / on: F16 3618 / 3597, Q8_0 3742 / 38
 2. Above the time the weights would take at 960 GB/s, every format pays 2.4 to 3.0 ms per token (F16 18.6 against 15.6 ms; Q4_0 7.0 against 4.5 ms). Q4 reads 3.4x fewer bytes than F16 and is 2.7x faster.
 3. Flash attention matters once the context grows. At depth 4096 it is worth 1.23x in F16, 1.36x in Q8_0, and 1.51x in Q4_K_M and 1.54x in Q4_0: with FA off, the Q4 models drop to 40 to 41% of DRAM peak. At depth 0 it gives 2 to 5%.
 4. Prefill is close across formats, 3597 to 3966 tok/s at depth 0, so on this card prefill speed does not depend on the weight format. FA is worth 1.27 to 1.32x at depth 4096.
+
+### 13.1 HIP graphs: launch cost is not the residual
+
+Point 2 above leaves 2.4 to 3.0 ms per token above the time the weights take at 960 GB/s. To see how much of it is CPU launch cost, llama.cpp was built a second time with `-DGGML_HIP_GRAPHS=ON` (folder `build-hip-graphs`, same commit). The same binary runs with graphs on, and with graphs off when `GGML_CUDA_DISABLE_GRAPHS=1` is set, so the pair differs only in that switch; the two settings run back to back for each model. The HIP runtime log confirms graph launches with graphs on (64 `hipGraphLaunch` calls in a 16-token run) and none with them off. `llama-bench -p 0 -n 128 -d 0,4096 -fa 0,1 -r 5 --prio 2`, two passes; pass 2 reproduces the clean numbers above within 1%, while pass 1 ran 1 to 4% lower in both settings, with paired differences of -4.9 to +3.3% (raw: `graphs{on,off}_*`).
+
+Pass 2, graphs on against off:
+
+| Format | Depth 0, FA off | Depth 0, FA on | Depth 4096, FA off | Depth 4096, FA on |
+|---|---|---|---|---|
+| F16 | +0.5% | +0.4% | +0.4% | +0.5% |
+| Q8_0 | +0.8% | +0.6% | +0.4% | +0.5% |
+| Q4_K_M | +1.0% | +0.8% | +0.4% | +0.8% |
+| Q4_0 | +1.0% | +0.5% | +0.7% | +0.6% |
+
+1. HIP graphs save 35 to 103 us per token, at most 1%. Launch cost is not where the 2.4 to 3.0 ms goes: eager launches run ahead of the GPU, so the GPU rarely waits for the CPU at batch 1 on this machine.
+2. What remains is mostly the matrix kernels themselves, which read DRAM at 60 to 88% of peak at batch 1 (section 11), plus the small ops between them.
+
+### 13.2 Quantized KV cache
+
+`-ctk` / `-ctv` set to F16, Q8_0 or Q4_0 (both the same), FA on (required for a quantized V cache), baseline build, two passes that agree within 2.2% (raw: `kv_*`). Tokens per second, mean of the two passes, and the change in time per token:
+
+| Model | Depth 0: F16 / Q8_0 / Q4_0 KV | Depth 4096: F16 / Q8_0 / Q4_0 KV |
+|---|---|---|
+| F16 | 53.9 / 52.8 / 52.6 (-0.39, -0.44 ms) | 50.6 / 51.3 / 51.5 (+0.30, +0.36 ms) |
+| Q4_K_M | 136.3 / 129.0 / 128.8 (-0.41, -0.43 ms) | 116.0 / 117.7 / 120.6 (+0.13, +0.33 ms) |
+| Q4_0 | 142.6 / 136.3 / 136.7 (-0.32, -0.30 ms) | 121.4 / 127.7 / 128.9 (+0.41, +0.48 ms) |
+
+1. A quantized KV cache costs 0.30 to 0.44 ms per token at depth 0, where there is little KV to read, and saves 0.13 to 0.48 ms at depth 4096. At 960 GB/s, reading 4096 tokens of Q8_0 or Q4_0 KV instead of F16 would save 0.26 or 0.40 ms, the same order as the measured savings.
+2. At depth 4096 the F16 KV cache is 0.54 GB against 4.36 GB of Q4_0 weights; reading it takes about 0.56 ms of the 8.2 ms per token. KV reads are part of the cost of depth, but the weights still dominate decode at this context length.
+3. For Q4 models on this card, a Q4_0 KV cache gains 4 to 6% at 4096 tokens and loses 4 to 6% at short context.
