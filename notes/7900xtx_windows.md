@@ -467,3 +467,31 @@ Q4_0 model, F16 KV, finer depths (one run, `-r 5`, stddev 0.2 to 1.5 tok/s, raw:
 4. So the depth-4096 saving of a quantized cache in section 13.2 comes mostly from the F16 path getting slower past about 3.7k tokens, not from a constant overhead that the bytes saved must first pay back. For the Q4_0 model the penalty of a quantized cache falls from 0.36 to 0.54 ms at depth 0 to 0.07 to 0.21 ms from 512 to 3072 tokens; for Q4_K_M it stays at 0.37 to 0.48 ms up to 1536 tokens, then falls. Differences under about 0.2 ms are within the pass-to-pass spread.
 
 `GGML_HIP_GRAPHS` defaults to ON at this commit, so `build-hip` (the baseline build in sections 11 and 13) runs with HIP graphs; section 13.1 shows that switching them off changes decode by under 1%.
+
+### 13.4 The F16 steps: padding sets where, something outside the bytes sets how big
+
+Three checks of the steps in section 13.3. All after a Windows update (build 26300.10253) and with the hypervisor on for WSL2; a control run of the section 13.3 setting (Q4_0 model, F16 KV, `-n 64`, depth 0 and 4096) gives 141.7 and 121.9 tok/s against 139.8 and 120.2 before, so the change does not slow decode (raw: `control_postupdate_*`).
+
+**Which kernel each KV type runs.** From the HIP runtime log at `-d 3840` and `-d 4096`, all three KV types run the same decode kernel, `flash_attn_tile<128,128,1,4>`, specialized only by the KV type (`ggml_type` 1, 8 and 2 for F16, Q8_0 and Q4_0): at this commit the tile kernel reads quantized K and V as stored. The grid is the same for the three types at each depth, `{1,64,8}` at 3840 and `{1,66,8}` at 4096 (raw logs not kept: one 10 MB log per run).
+
+**Padding.** `llama-bench -p 0 -n 16 -d 2048..4608 step 64 -fa 1 -r 5`, Q4_0 model, F16 and Q4_0 KV, two passes (median pass difference 0.5% and 0.3%; raw: `e2_*`). The KV cache length is padded to a multiple of 256, so with 16 generated tokens each depth attends over `n_kv = ceil((d + 16) / 256) * 256`. Within each padded length the time is flat (for example 123.2 to 123.8 tok/s at depths 3840 to 4032, all `n_kv` = 4096), and it moves only from one padded length to the next. Median ms per token over the four depths of each padded length, and the step from the previous one:
+
+| n_kv | 2560 | 2816 | 3072 | 3328 | 3584 | 3840 | 4096 | 4352 | 4608 |
+|---|---|---|---|---|---|---|---|---|---|
+| F16 KV step (ms) | +0.031 | +0.058 | +0.112 | +0.040 | +0.069 | +0.111 | +0.222 | +0.163 | +0.042 |
+| Q4_0 KV step (ms) | +0.018 | +0.041 | +0.005 | +0.070 | +0.026 | +0.032 | +0.070 | +0.016 | +0.017 |
+
+Reading 256 more tokens of KV over 32 layers takes 0.035 ms in F16 and 0.010 ms in Q4_0 at 960 GB/s.
+
+**Same KV cache, different weights.** `-n 16 -d 3072..4352 step 128 -r 5`, F16 KV, F16 and Q8_0 models, one run each (raw: `e8_*`). The attention work is identical for the three models (same KV length, heads and kernel); only the weights differ.
+
+| Model | ms per token, 3072 to 4352 tokens of context |
+|---|---|
+| F16 | +0.37 |
+| Q8_0 | +0.68 |
+| Q4_0 (E2 data) | +0.56 |
+
+1. Padding to 256 sets where the steps are: the time is flat within a padded length and moves only between them.
+2. With F16 KV the step size is not constant: up to 2816 the steps cost 0.9 to 1.6 times the extra bytes, the steps into 3072 and 3840 about 3 times, the steps into 4096 and 4352 0.22 and 0.16 ms (6.3 and 4.6 times), and the next one (4608) 1.2 times. With Q4_0 KV no step is larger than 0.07 ms.
+3. The same F16 attention costs 0.37 ms more over this range in the F16 model and 0.56 to 0.68 ms more in the Q4_0 and Q8_0 models. If the cost lived only in the attention kernel it would not depend on the weight format, so part of it seems to come from how the attention runs alongside the rest of the decode step (this is inferred from one run per model, not measured per kernel).
+4. Kernel times would separate the two. rocprofv3 is not available on native Windows; under WSL2 the `rocprofiler-sdk` 1.1.0 of ROCm 7.2.4 aborts with `Found 0 rocprofiler agents and 2 HSA agents`, while HIP itself runs there.
