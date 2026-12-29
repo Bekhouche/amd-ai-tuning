@@ -528,3 +528,34 @@ With Q4_0 KV the rise is +0.184 ms by default and +0.091 ms with 32. Reading 1,2
 1. The steps follow the number of blocks. With `parallel_blocks` fixed, the F16 cost rises at about the rate of the extra bytes (+0.20 ms against 0.175 ms); with the default choice, which adds blocks as the context grows, it rises about three times as fast. The WSL2 build, which keeps the block count fixed, shows the same: its attention kernel rises with the bytes.
 2. Fixing `parallel_blocks` at 32 costs nothing at 3072 (7.770 against 7.781 ms) and is 4.7% faster at 4352 and 5.8% faster at 4608, on this card, this model shape and this commit.
 3. Why more blocks cost more is not measured. The 11 blocks per WGP come from the occupancy query, not from the hardware, and more blocks also mean more partial results to combine afterwards. The dependence on the weight format in section 13.4 was not tested again.
+
+### 13.6 Where the extra time goes: the F16 tile kernel past 480 blocks
+
+Section 13.5 left open why more blocks cost more. The obvious candidate is the second kernel: with `parallel_blocks` > 1, each block writes a partial result and `flash_attn_combine_results` merges them, so its cost grows with the block count. Two checks, with the patched copy of section 13.5.
+
+**Tile and combine kernels apart.** The patched copy built under WSL2 (ROCm 7.2.4, as in section 13.5), rocprofv3 kernel trace, Q4_0 model, `-p 0 -n 16 -r 1`, `n_kv` 3072 to 4608, two passes (summaries: `e9_*`, `e9b_*`). Two arms: `GGML_FA_PB=36`, and `GGML_FA_PB=66`, which with the cap at the number of KV tiles gives exactly the Windows choice of section 13.5 (48, 52, 56, 60, 64, 66, 66; the log confirms it in every run). In the first pass the Q4_0 runs of the second arm overlapped other GPU load (all other kernels 9 to 15 ms per token instead of 6.8) and are left out. Time per token of the decode attention kernel (`flash_attn_tile<128,128,1,4>`, 32 layers); F16 rows are the mean of the two passes, Q4_0 rows the second pass:
+
+| n_kv | 3072 | 3328 | 3584 | 3840 | 4096 | 4352 | 4608 |
+|---|---|---|---|---|---|---|---|
+| blocks, Windows choice | 384 | 416 | 448 | 480 | 512 | 528 | 528 |
+| F16 KV, 36 blocks per head (us) | 624 | 664 | 693 | 730 | 779 | 823 | 857 |
+| F16 KV, Windows choice (us) | 627 | 665 | 707 | 759 | 1119 | 1273 | 1307 |
+| Q4_0 KV, 36 blocks per head (us) | 581 | 624 | 622 | 628 | 667 | 675 | 753 |
+| Q4_0 KV, Windows choice (us) | 575 | 545 | 561 | 557 | 631 | 657 | 663 |
+
+The combine kernel takes 167 to 202 us per token in every clean run, in both arms and for both KV types. The two tile kernels use nearly the same resources: 128 VGPRs for F16 and 136 for Q4_0, 128 SGPRs and 10,752 bytes of LDS for both (`e9_wsl_kernel_resources.txt`).
+
+**A cap below the jump, on Windows.** Native Windows build, Q4_0 model, `-p 0 -n 16 -r 5`, the same lengths, arms default, `GGML_FA_PB=60` and `GGML_FA_PB=32`, four passes with the arms one after the other (raw: `e10_*`; one point of one pass at 32 is above 9.5 ms). Capped at 60, the copy launches at most 480 blocks and is identical to the default up to 3840, where the two arms agree within 0.03 to 0.08 ms. Median ms per token with F16 KV:
+
+| | 3072 | 3840 | 4096 | 4352 | 4608 | step into 4096 | step into 4352 |
+|---|---|---|---|---|---|---|---|
+| default | 7.711 | 7.909 | 8.138 | 8.312 | 8.378 | +0.229 | +0.174 |
+| capped at 60 | 7.669 | 7.883 | 7.992 | 8.001 | 8.074 | +0.108 | +0.009 |
+| fixed at 32 | 7.603 | 7.738 | 7.821 | 7.883 | 8.023 | +0.083 | +0.062 |
+
+With Q4_0 KV the three arms stay within about 0.05 ms of each other at every length (`e10_summary.txt`).
+
+1. The combine step is not where the time goes: it stays at about 0.18 ms per token whatever the block count.
+2. The extra time is in the F16 tile kernel once it launches 512 or more blocks. Up to 480 blocks the Windows choice costs 1 to 29 us per token more than 36 blocks; at 512 and 528 it costs 340 and 450 us more. The Q4_0 kernel shows no such jump at the same block counts.
+3. On Windows, capping `parallel_blocks` at 60 removes the step into 4352 and halves the one into 4096: decode at 4352 is 0.31 ms (3.7%) faster than the default. Fixing it at 32 is faster again in this run, also at 3072 (by 0.11 ms, where section 13.5 found no difference).
+4. The cause of the jump is not shown. It is not a smaller residency for the F16 kernel, since the Q4_0 kernel uses more registers and the same LDS and has no jump; a guess is the F16 kernel's 3.6 times larger KV reads when 512 or more blocks run together, which would need memory counters to check.

@@ -1,0 +1,4 @@
+pb66_kvf16_d3968 void flash_attn_tile<128, 128, 1, 4, false, false, (ggml_type)1, (ggml VGPR 128 SGPR 128 LDS 10752 scratch 0 wg 32 4
+pb66_kvf16_d3968 void flash_attn_combine_results<128>(float const*, HIP_vector_type<flo VGPR 56 SGPR 128 LDS 0 scratch 0 wg 128 1
+pb66_kvq4_0_d3968 void flash_attn_tile<128, 128, 1, 4, false, false, (ggml_type)2, (ggml VGPR 136 SGPR 128 LDS 10752 scratch 0 wg 32 4
+pb66_kvq4_0_d3968 void flash_attn_combine_results<128>(float const*, HIP_vector_type<flo VGPR 56 SGPR 128 LDS 0 scratch 0 wg 128 1
