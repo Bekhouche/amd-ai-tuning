@@ -495,3 +495,36 @@ Reading 256 more tokens of KV over 32 layers takes 0.035 ms in F16 and 0.010 ms 
 2. With F16 KV the step size is not constant: up to 2816 the steps cost 0.9 to 1.6 times the extra bytes, the steps into 3072 and 3840 about 3 times, the steps into 4096 and 4352 0.22 and 0.16 ms (6.3 and 4.6 times), and the next one (4608) 1.2 times. With Q4_0 KV no step is larger than 0.07 ms.
 3. The same F16 attention costs 0.37 ms more over this range in the F16 model and 0.56 to 0.68 ms more in the Q4_0 and Q8_0 models. If the cost lived only in the attention kernel it would not depend on the weight format, so part of it seems to come from how the attention runs alongside the rest of the decode step (this is inferred from one run per model, not measured per kernel).
 4. Kernel times would separate the two. rocprofv3 is not available on native Windows; under WSL2 the `rocprofiler-sdk` 1.1.0 of ROCm 7.2.4 aborts with `Found 0 rocprofiler agents and 2 HSA agents`, while HIP itself runs there.
+
+### 13.5 The F16 steps follow the number of attention blocks
+
+Two checks of what section 13.4 left open, in a separate copy of llama.cpp (same commit `9835ebd`, the clone used above stays unmodified). The patch adds two environment variables to `launch_fattn` in `ggml/src/ggml-cuda/fattn-common.cuh`: `GGML_FA_LOG` prints the launch choice when it changes, and `GGML_FA_PB` fixes `parallel_blocks` (capped at the number of KV tiles). Unset, the copy is the stock code. Patch: `results/7900xtx_windows/llama_bench/e4e6_llamacpp_exp.patch`.
+
+**Launch choice.** Q4_0 model, `-p 0 -n 16 -r 1`, `n_kv` 3072 to 4608 (raw: `e4_*`). At decode the kernel splits each head's KV cache into tiles of 64 tokens (`nbatch_fa`) and gives each block a share of the tiles; the 8 KV heads make 8 output tiles. The HIP occupancy query reports 11 blocks per WGP, so 48 x 11 = 528 blocks count as one wave, and the loop that picks `parallel_blocks` stops at the best fill of that wave:
+
+| n_kv | 3072 | 3328 | 3584 | 3840 | 4096 | 4352 | 4608 |
+|---|---|---|---|---|---|---|---|
+| KV tiles | 48 | 52 | 56 | 60 | 64 | 68 | 72 |
+| `parallel_blocks` | 48 | 52 | 56 | 60 | 64 | 66 | 66 |
+| blocks (x 8 heads) | 384 | 416 | 448 | 480 | 512 | 528 | 528 |
+| wave fill | 72% | 78% | 84% | 90% | 96% | 100% | 100% |
+
+The choice is the same for F16 and Q4_0 KV at every length. Up to 4096 each block reads one tile; from 4352 the count stops at 66 and some blocks read two.
+
+**Fixed `parallel_blocks`.** Same model, `-p 0 -n 16 -r 5`, the same seven lengths, arms default, 32 and 48, F16 and Q4_0 KV, six passes; within a pass the arms run one after the other in about two minutes (raw: `e6_*`). Passes with any point above 9.5 ms are left out as disturbed (other jobs started on the machine during some of them), which leaves 4 to 6 passes per arm. Median ms per token, and the rise from 3072 to 4352 computed within each pass:
+
+| F16 KV | 3072 | 4352 | 4608 | rise 3072 to 4352 (range) |
+|---|---|---|---|---|
+| default | 7.781 | 8.372 | 8.571 | +0.553 (+0.45 to +0.80) |
+| `parallel_blocks` 32 | 7.770 | 7.977 | 8.078 | +0.199 (+0.12 to +0.24) |
+| `parallel_blocks` 48 | 7.884 | 8.104 | 8.183 | +0.214 (-0.07 to +0.52) |
+
+With Q4_0 KV the rise is +0.184 ms by default and +0.091 ms with 32. Reading 1,280 more tokens of F16 KV over 32 layers takes 0.175 ms at 960 GB/s.
+
+**Kernel times under WSL2.** rocprofv3 now runs under WSL2 with a source build: rocprofiler-sdk 1.6.0 with its WSL agent, and `librocdxg` plus the HSA runtime built from the same `rocm-systems` tree, so that their headers match (the stock `librocdxg` 1.2.2 corrupts the heap with the newer SDK). The Linux build of the same commit, compiled by the clang of ROCm 7.2.4, gets 6 blocks per WGP from the occupancy query and launches 36 blocks per head at every length, so each block reads several tiles. There the decode attention kernel takes 0.687, 0.704, 0.747, 0.800 and 0.835 ms per token at `n_kv` 3328 to 4352 (F16 KV), a rise of 0.148 ms for 0.140 ms of extra bytes, and the other kernels stay at 7.5 to 7.7 ms per token in total (raw: `e7_wsl_*`). Decode under WSL2 is slower and noisier than on Windows (91 to 103 tok/s, about 3 ms per token outside the kernels), so these runs are used for kernel times only.
+
+**Ubatch size.** Unmodified build, Q4_0 model, F16 KV, `-p 0 -n 16 -r 5`, the same seven lengths at `-ub` 256, 512 and 1024, two passes (raw: `ub_*`). The rise from 3072 to 4352 is 0.57 and 0.67 ms at 256, 0.98 and 0.55 ms at 512, and 0.68 ms at 1024 (the other pass at 1024 has an outlier at 3072 and is left out), against 0.553 ms for the default in the six passes above. The ubatch size only splits the prompt; at decode each step is one token, and within the noise of two passes the rise does not move with it.
+
+1. The steps follow the number of blocks. With `parallel_blocks` fixed, the F16 cost rises at about the rate of the extra bytes (+0.20 ms against 0.175 ms); with the default choice, which adds blocks as the context grows, it rises about three times as fast. The WSL2 build, which keeps the block count fixed, shows the same: its attention kernel rises with the bytes.
+2. Fixing `parallel_blocks` at 32 costs nothing at 3072 (7.770 against 7.781 ms) and is 4.7% faster at 4352 and 5.8% faster at 4608, on this card, this model shape and this commit.
+3. Why more blocks cost more is not measured. The 11 blocks per WGP come from the occupancy query, not from the hardware, and more blocks also mean more partial results to combine afterwards. The dependence on the weight format in section 13.4 was not tested again.

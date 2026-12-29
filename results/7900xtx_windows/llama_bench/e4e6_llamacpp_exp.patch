@@ -1,0 +1,32 @@
+diff --git a/ggml/src/ggml-cuda/fattn-common.cuh b/ggml/src/ggml-cuda/fattn-common.cuh
+index 6c1ec0b..12813af 100644
+--- a/ggml/src/ggml-cuda/fattn-common.cuh
++++ b/ggml/src/ggml-cuda/fattn-common.cuh
+@@ -1027,6 +1027,27 @@ void launch_fattn(
+             }
+         }
+ 
++        // llamacpp-exp (E4/E6): GGML_FA_PB forces parallel_blocks, GGML_FA_LOG prints the choice when it changes
++        static const int fa_pb_force = [] { const char * e = getenv("GGML_FA_PB"); return e ? atoi(e) : 0; }();
++        if (fa_pb_force > 0) {
++            parallel_blocks = std::min(fa_pb_force, ntiles_KV);
++        }
++        static const bool fa_log = getenv("GGML_FA_LOG") != nullptr;
++        if (fa_log) {
++            static int64_t fa_last_key = -1;
++            const int64_t key = ((int64_t) n_kv << 32) ^ ((int64_t) ntiles_dst << 16) ^ parallel_blocks;
++            if (key != fa_last_key) {
++                fa_last_key = key;
++                const int nblocks = ntiles_dst*parallel_blocks;
++                const int nwaves  = (nblocks + blocks_per_wave - 1) / blocks_per_wave;
++                fprintf(stderr, "FA_LOG nsm=%d max_blocks_per_sm=%d blocks_per_wave=%d ntiles_x=%d ntiles_dst=%d n_kv=%lld nbatch_fa=%d ntiles_KV=%d "
++                        "parallel_blocks=%d forced=%d nblocks=%d nwaves=%d eff=%d grid=%d,%d,%d block=%d,%d\n",
++                        nsm, max_blocks_per_sm, blocks_per_wave, (int) ntiles_x, (int) ntiles_dst, (long long) n_kv, (int) nbatch_fa, ntiles_KV,
++                        parallel_blocks, fa_pb_force, nblocks, nwaves, 100*nblocks/(nwaves*blocks_per_wave),
++                        (int) ntiles_x, parallel_blocks, (int) (ntiles_z_gqa*K->ne[2]*Q->ne[3]), (int) block_dim.x, (int) block_dim.y);
++            }
++        }
++
+         blocks_num.x = ntiles_x;
+         blocks_num.y = parallel_blocks;
+         blocks_num.z = ntiles_z_gqa*K->ne[2]*Q->ne[3];
