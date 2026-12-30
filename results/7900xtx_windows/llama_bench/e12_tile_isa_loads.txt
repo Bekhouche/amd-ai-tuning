@@ -1,0 +1,60 @@
+== f16: 1367 instructions
+     56 ds_load_b128
+     32 ds_load_2addr_b64
+     17 global_load_b128
+     16 ds_store_b128
+      1 global_store_b64
+      1 global_store_b128
+      1 global_load_d16_hi_b16
+      1 global_load_d16_b16
+      1 global_load_b32
+      1 ds_store_b64
+      1 ds_store_b16_d16_hi
+      1 ds_store_b16
+waitcnt: 94  vmcnt waits: 19
+       .private_segment_fixed_size: 0
+       .sgpr_count:     41
+       .sgpr_spill_count: 0
+       .vgpr_count:     128
+       .vgpr_spill_count: 0
+== q8_0: 2106 instructions
+     56 ds_load_b128
+     32 ds_load_2addr_b64
+     16 global_load_u16
+     16 global_load_b64
+     16 ds_store_b128
+      2 global_load_d16_b16
+      1 global_store_b64
+      1 global_store_b128
+      1 global_load_b32
+      1 global_load_b128
+      1 ds_store_b64
+      1 ds_store_b16_d16_hi
+      1 ds_store_b16
+waitcnt: 108  vmcnt waits: 29
+       .private_segment_fixed_size: 0
+       .sgpr_count:     41
+       .sgpr_spill_count: 0
+       .vgpr_count:     130
+       .vgpr_spill_count: 0
+== q4_0: 2180 instructions
+     56 ds_load_b128
+     32 ds_load_2addr_b64
+     16 global_load_u16
+     16 global_load_b64
+     16 ds_store_b128
+      1 global_store_b64
+      1 global_store_b128
+      1 global_load_d16_hi_b16
+      1 global_load_d16_b16
+      1 global_load_b32
+      1 global_load_b128
+      1 ds_store_b64
+      1 ds_store_b16_d16_hi
+      1 ds_store_b16
+waitcnt: 99  vmcnt waits: 24
+       .private_segment_fixed_size: 0
+       .sgpr_count:     41
+       .sgpr_spill_count: 0
+       .vgpr_count:     129
+       .vgpr_spill_count: 0

@@ -1,0 +1,2 @@
+vllm 0.36.0rc1.dev1156+gf2d39f0a9 torch 2.14.1+rocm7.2 7.2.53211
+f2d39f0a994bf1ea6c72fabd386669e59d0c519b

@@ -1,0 +1,11 @@
+  20771 Cijk_Alik_Bljk_HHS_BH_Bias_HA_S_SAV_UserArgs_MT128x128x32_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AFEM1_ASEM1_CLR0_CADS0_DTVA0_DTVB1_EPS0_FDSI0_GRPM1_GRVWA4_GRVWB8_GSUAMB_GLS0_ISA1201_IU1_K1_LBSPPA128_LBSPPB0_LBSPPM0_LPA16_LPB0_LPM0_LRVW8_LWPMn1_MIAV1_MIWT4_4_MO40_NTn1_NTA0_NTB0_NTC0_NTD0_NTM0_NEPBS0_NLCA1_NLCB2_ONLL1_PGR2_PLR1_PKA0_SIA3_SS0_SPO0_SRVW0_SSO0_SVW8_SK0_SKXCCM0_TLDS1_ULSGRO0_USL1_UIOFGRO0_USFGROn1_VSn1_VWA1_VWB1_WSGRA0_WSGRB0_WS32_WG32_4_1
+   5832 triton_red_fused__to_copy_add_mean_mul_pow_rocm_unquantized_gemm_rsqrt_0
+   5600 triton_poi_fused_mul_rocm_unquantized_gemm_silu_slice_1
+   5521 triton_red_fused__to_copy_add_mean_mul_pow_rocm_unquantized_gemm_rsqrt_2
+    514 void wvSplitK_hf_sml_<__half, 32, 2, 16, 8, 2, 1>(int, int, int, int, int, int, __half const*, __half const*, __half const*, __half*, int, int)
+    513 void wvSplitK_hf_sml_<__half, 32, 4, 16, 8, 2, 2>(int, int, int, int, int, int, __half const*, __half const*, __half const*, __half*, int, int)
+    384 void wvSplitK_hf_sml_<__half, 32, 4, 16, 8, 1, 4>(int, int, int, int, int, int, __half const*, __half const*, __half const*, __half*, int, int)
+    175 triton_red_fused__to_copy_add_embedding_mean_mul_pow_rocm_unquantized_gemm_rsqrt_0
+    128 void wvSplitK_hf_big_<__half, 32, 2, 16, 8, 2, 4>(int, int, int, int, int, int, __half const*, __half const*, __half const*, __half*, int, int)
+     64 Cijk_Alik_Bljk_HHS_BH_HA_S_UserArgs_MT64x256x32_MI16x16x1_SN_LDSB1_AFC1_AFEM1_AFEM1_ASEM1_CLR1_CADS0_DTVA0_DTVB0_EPS0_FDSI0_GRPM1_GRVWA8_GRVWB8_GSUAMB_GLS0_ISA1201_IU1_K1_LBSPPA128_LBSPPB128_LBSPPM0_LPA16_LPB16_LPM0_LRVW8_LWPMn1_MIAV1_MIWT4_4_MO40_NTn1_NTA0_NTB0_NTC0_NTD0_NTM0_NEPBS0_NLCA1_NLCB1_ONLL1_PGR2_PLR1_PKA0_SIA3_SS0_SPO0_SRVW0_SSO0_SVW8_SK0_SKXCCM0_TLDS1_ULSGRO0_USL1_UIOFGRO0_USFGROn1_VSn1_VWA1_VWB1_WSGRA0_WSGRB0_WS32_WG16_8_1
+     64 Cijk_Alik_Bljk_HHS_BH_HA_S_UserArgs_MT64x128x64_MI16x16x1_SN_LDSB1_AFC1_AFEM1_AFEM1_ASEM1_CLR1_CADS0_DTVA0_DTVB0_EPS0_FDSI0_GRPM1_GRVWA8_GRVWB8_GSUAMB_GLS0_ISA1201_IU1_K1_LBSPPA128_LBSPPB128_LBSPPM0_LPA16_LPB16_LPM0_LRVW8_LWPMn1_MIAV1_MIWT4_2_MO40_NTn1_NTA0_NTB0_NTC0_NTD0_NTM0_NEPBS0_NLCA1_NLCB1_ONLL1_PGR2_PLR1_PKA0_SIA3_SS0_SPO0_SRVW0_SSO0_SVW8_SK0_SKXCCM0_TLDS1_ULSGRO0_USL1_UIOFGRO0_USFGROn1_VSn1_VWA1_VWB1_WSGRA0_WSGRB0_WS32_WG16_8_1

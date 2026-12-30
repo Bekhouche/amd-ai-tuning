@@ -1,0 +1,129 @@
+2026-12-30 12:08:29 env
+2026-12-30 12:08:30 env done
+2026-12-30 12:08:30 power: tune once at 300 W (TunableOp file reused at every limit)
+
+EnvironmentNameNotFound: Could not find conda environment: vllm019
+You can list all discoverable environments with `conda info --envs`.
+
+
+2026-12-30 12:25:19 no conda env vllm019, skipped
+
+EnvironmentNameNotFound: Could not find conda environment: vllmmain
+You can list all discoverable environments with `conda info --envs`.
+
+
+2026-12-30 12:25:20 no conda env vllmmain, skipped
+2026-12-30 12:25:20 ALL DONE: vllm
+2026-12-30 12:28:19 llama ctx kv f16 pass 1 rc=1
+2026-12-30 12:28:19 llama ctx kv q8_0 pass 1 rc=1
+2026-12-30 12:28:19 llama ctx kv q4_0 pass 1 rc=1
+2026-12-30 12:28:19 llama ctx kv f16 pass 2 rc=1
+2026-12-30 12:28:20 llama ctx kv q8_0 pass 2 rc=1
+2026-12-30 12:28:20 llama ctx kv q4_0 pass 2 rc=1
+2026-12-30 12:28:20 llama fine kv f16 rc=1
+2026-12-30 12:28:20 llama fine kv q8_0 rc=1
+2026-12-30 12:28:20 llama fine kv q4_0 rc=1
+2026-12-30 12:28:31 llama rocprof kv f16 d 3824 rc=0
+2026-12-30 12:28:37 llama rocprof kv f16 d 4080 rc=0
+2026-12-30 12:28:45 llama rocprof kv f16 d 8176 rc=0
+2026-12-30 12:28:50 llama rocprof kv q8_0 d 3824 rc=0
+2026-12-30 12:28:55 llama rocprof kv q8_0 d 4080 rc=0
+2026-12-30 12:29:03 llama rocprof kv q8_0 d 8176 rc=0
+2026-12-30 12:29:08 llama rocprof kv q4_0 d 3824 rc=0
+2026-12-30 12:29:13 llama rocprof kv q4_0 d 4080 rc=0
+2026-12-30 12:29:21 llama rocprof kv q4_0 d 8176 rc=0
+2026-12-30 12:29:21 ALL DONE: llama
+2026-12-30 12:31:07 llama ctx kv f16 pass 1 rc=0
+2026-12-30 12:32:00 llama ctx kv q8_0 pass 1 rc=0
+2026-12-30 12:32:52 llama ctx kv q4_0 pass 1 rc=0
+2026-12-30 12:33:50 llama ctx kv f16 pass 2 rc=0
+2026-12-30 12:34:44 llama ctx kv q8_0 pass 2 rc=0
+2026-12-30 12:35:46 llama ctx kv q4_0 pass 2 rc=0
+2026-12-30 12:36:00 llama fine kv f16 rc=0
+2026-12-30 12:36:14 llama fine kv q8_0 rc=0
+2026-12-30 12:36:27 llama fine kv q4_0 rc=0
+2026-12-30 12:36:32 llama rocprof kv f16 d 3824 rc=0
+2026-12-30 12:36:38 llama rocprof kv f16 d 4080 rc=0
+2026-12-30 12:36:46 llama rocprof kv f16 d 8176 rc=0
+2026-12-30 12:36:51 llama rocprof kv q8_0 d 3824 rc=0
+2026-12-30 12:36:57 llama rocprof kv q8_0 d 4080 rc=0
+2026-12-30 12:37:04 llama rocprof kv q8_0 d 8176 rc=0
+2026-12-30 12:37:10 llama rocprof kv q4_0 d 3824 rc=0
+2026-12-30 12:37:15 llama rocprof kv q4_0 d 4080 rc=0
+2026-12-30 12:37:23 llama rocprof kv q4_0 d 8176 rc=0
+2026-12-30 12:37:23 ALL DONE: llama
+2026-12-30 13:12:33 power: tune once at 300 W (TunableOp file reused at every limit)
+2026-12-30 13:20:11 power pass 1 300 W done: 
+2026-12-30 13:24:49 power pass 1 270 W done: 
+2026-12-30 13:29:30 power pass 1 240 W done: 
+2026-12-30 13:34:11 power pass 1 210 W done: 
+2026-12-30 13:38:53 power pass 2 210 W done: 
+2026-12-30 13:43:33 power pass 2 240 W done: 
+2026-12-30 13:48:11 power pass 2 270 W done: 
+2026-12-30 13:52:50 power pass 2 300 W done: 
+2026-12-30 13:53:51 power done, cap back to 300 W
+2026-12-30 13:53:51 ALL DONE: power
+2026-12-30 14:59:40 vllm vllm019: kernel check
+2026-12-30 14:59:40 check skinny1 rc=1
+2026-12-30 14:59:40 check skinny0 rc=1
+2026-12-30 14:59:40 vllm vllm019 skinny1 pass1 rc=1
+2026-12-30 14:59:41 vllm vllm019 skinny0 pass1 rc=1
+2026-12-30 14:59:41 vllm vllm019 skinny1 pass2 rc=1
+2026-12-30 14:59:41 vllm vllm019 skinny0 pass2 rc=1
+2026-12-30 14:59:41 vllm vllm019 skinny1 pass3 rc=1
+2026-12-30 14:59:41 vllm vllm019 skinny0 pass3 rc=1
+
+EnvironmentNameNotFound: Could not find conda environment: vllmmain
+You can list all discoverable environments with `conda info --envs`.
+
+
+2026-12-30 14:59:42 no conda env vllmmain, skipped
+2026-12-30 14:59:42 ALL DONE: vllm
+2026-12-30 17:22:42 vllm vllm019: kernel check
+2026-12-30 17:22:49 check skinny1 rc=1
+2026-12-30 17:22:54 check skinny0 rc=1
+2026-12-30 17:23:00 vllm vllm019 skinny1 pass1 rc=1
+2026-12-30 17:23:05 vllm vllm019 skinny0 pass1 rc=1
+2026-12-30 17:23:11 vllm vllm019 skinny1 pass2 rc=1
+2026-12-30 17:23:17 vllm vllm019 skinny0 pass2 rc=1
+2026-12-30 17:23:22 vllm vllm019 skinny1 pass3 rc=1
+2026-12-30 17:23:28 vllm vllm019 skinny0 pass3 rc=1
+
+EnvironmentNameNotFound: Could not find conda environment: vllmmain
+You can list all discoverable environments with `conda info --envs`.
+
+
+2026-12-30 17:23:28 no conda env vllmmain, skipped
+2026-12-30 17:23:28 ALL DONE: vllm
+2026-12-30 17:24:37 vllm vllm019: kernel check
+2026-12-30 17:28:07 vllm vllm019 skinny1 pass1 rc=0
+2026-12-30 17:31:01 vllm vllm019 skinny0 pass1 rc=0
+2026-12-30 17:33:40 vllm vllm019 skinny1 pass2 rc=0
+2026-12-30 17:36:32 vllm vllm019 skinny0 pass2 rc=0
+2026-12-30 17:39:09 vllm vllm019 skinny1 pass3 rc=0
+2026-12-30 17:42:02 vllm vllm019 skinny0 pass3 rc=0
+
+EnvironmentNameNotFound: Could not find conda environment: vllmmain
+You can list all discoverable environments with `conda info --envs`.
+
+
+2026-12-30 17:42:03 no conda env vllmmain, skipped
+2026-12-30 17:42:03 ALL DONE: vllm
+
+EnvironmentNameNotFound: Could not find conda environment: vllm019
+You can list all discoverable environments with `conda info --envs`.
+
+
+2026-12-30 18:32:41 no conda env vllm019, skipped
+2026-12-30 18:32:42 vllm vllmmain: kernel check
+2026-12-30 18:36:12 vllm vllmmain skinny1 pass1 rc=0
+2026-12-30 18:39:10 vllm vllmmain skinny0 pass1 rc=0
+2026-12-30 18:41:40 vllm vllmmain skinny1 pass2 rc=0
+2026-12-30 18:44:33 vllm vllmmain skinny0 pass2 rc=0
+2026-12-30 18:47:05 vllm vllmmain skinny1 pass3 rc=0
+2026-12-30 18:49:57 vllm vllmmain skinny0 pass3 rc=0
+2026-12-30 18:49:57 ALL DONE: vllm
+trace skinny1 batch 1 rc=139
+trace skinny1 batch 8 rc=139
+trace skinny0 batch 1 rc=139
+trace skinny0 batch 8 rc=139

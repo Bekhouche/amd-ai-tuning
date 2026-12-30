@@ -643,3 +643,53 @@ Two checks of what section 13.6 left open: whether the F16 jump at 512 blocks sc
 2. Q8_0 does not sit between F16 and Q4_0. Up to 480 blocks the Windows choice makes Q8_0 54 to 77 us faster than 36 per head, as for Q4_0; at 512 and 528 blocks the two arms are level (-2 and +10 us). Going from 480 to 512 blocks, the Windows choice loses 339 us against 36 per head with F16, 52 us with Q8_0 and 40 us with Q4_0, while the bytes per block are in the ratio 2 : 1.06 : 0.56. All three types lose something past 480 blocks, but the F16 loss is 6.5 to 8.5 times the others, far more than its bytes.
 3. The step is therefore in the F16 path of the kernel, not in the memory system alone. With 36 per head the F16 kernel holds 64 to 65% of 960 GB/s in this session, Q8_0 35 to 37% and Q4_0 21 to 22%, so only F16 is near the bandwidth the card delivers here; how the F16 loads are scheduled with 512 or more blocks is not measured.
 4. Q8_0 is the one type whose tile kernel fetches more with the Windows choice: 3% more at 512 blocks and 5% more at 528 (F16 and Q4_0: under 0.3%). The combine kernel reads 19 MB per token with 36 per head and 32 to 35 MB with the Windows choice, the partial results, for all three types.
+
+### 13.9 The F16 step block by block, wave counters, and how the tile kernels load K and V
+
+Section 13.8 shows the F16 tile kernel reads the same bytes with 480 and 512 blocks and still takes longer. Two follow-up questions from the forum thread: does the time rise gradually or jump at one grid size, and does the F16 kernel load K and V differently from the quantized ones? Patched copy under WSL2 as in section 13.8, Q4_0 model, `-p 0 -n 16 -d 3968 -r 1` (n_kv 4096), `GGML_FA_PB` 58 to 66, F16 and Q8_0 KV. Script, summariser and summary: `e12_wsl_run.sh`, `e12_wsl_sum.py`, `e12_wsl_pb_sweep_counters.txt`; instruction counts: `e12_wsl_isa.sh`, `e12_tile_isa_loads.txt`.
+
+**Sweep.** rocprofv3 kernel trace, two passes. Blocks = 8 heads x `parallel_blocks`; at n_kv 4096 the kernel caps it at 64 per head (64 tokens per block), so 64, 65 and 66 all launch 512 blocks and serve as repeats. Decode tile kernel, us per token (32 layers), median of the two passes, and the share of 960 GB/s for the K and V bytes:
+
+| Blocks | F16 | step | Q8_0 | step |
+|---|---|---|---|---|
+| 464 | 857.0 (65%) | | 750.3 (40%) | |
+| 472 | 880.0 (64%) | +23.0 | 762.2 (39%) | +11.9 |
+| 480 | 900.8 (62%) | +20.8 | 799.9 (37%) | +37.7 |
+| 488 | 895.7 (62%) | -5.1 | 763.2 (39%) | -36.7 |
+| 496 | 962.0 (58%) | +66.4 | 761.3 (39%) | -1.9 |
+| 504 | 1055.5 (53%) | +93.4 | 785.2 (38%) | +23.9 |
+| 512 (64, 65, 66 per head) | 1154.5 / 1134.8 / 1120.3 (48 to 50%) | +99.1 | 815.0 / 779.1 / 760.3 (36 to 39%) | +29.8 |
+
+1. The two passes differ by up to 9% on one setting (F16 at 488 blocks: 934 and 857 us), so steps under about 40 us are within the spread.
+2. F16 is flat from 464 to 488 blocks (+39 us over 24 blocks) and then rises over three steps, 496, 504 and 512, by 259 us in all. It is a ramp that starts after 488 blocks, not a single jump at 512.
+3. Q8_0 stays within 750 to 815 us at every block count.
+
+**Counters.** One rocprofv3 run per counter group (`SQ_WAVES SQ_WAVE_CYCLES SQ_BUSY_CYCLES GRBM_GUI_ACTIVE`, `SQ_WAIT_ANY SQ_WAIT_INST_ANY SQ_INST_CYCLES_VMEM SQ_INSTS_TEX_LOAD`, `GL2C_HIT GL2C_MISS GL2C_MC_RDREQ TA_TA_BUSY`) at 464, 480, 496, 504 and 512 blocks; all collected under WSL2. Median per tile dispatch (one layer), 464 against 512 blocks:
+
+| Counter | F16 464 | F16 512 | change | Q8_0 464 | Q8_0 512 | change |
+|---|---|---|---|---|---|---|
+| `SQ_WAVES` | 1856 | 2048 | +10.3% | 1856 | 2048 | +10.3% |
+| `SQ_WAVE_CYCLES` per wave | 32,478 | 33,364 | +2.7% | 33,534 | 31,963 | -4.7% |
+| `GRBM_GUI_ACTIVE` | 72,900 | 84,100 | +15.4% | 74,690 | 74,110 | -0.8% |
+| `SQ_WAVE_CYCLES` / `SQ_BUSY_CYCLES` | 34.6 | 32.0 | -7.5% | 34.3 | 34.5 | +0.6% |
+| `GL2C_MC_RDREQ` | 131,300 | 131,400 | +0.08% | 70,130 | 72,000 | +2.7% |
+| L2 hit rate | 9.2% | 9.7% | | 58.6% | 58.1% | |
+| `SQ_WAIT_ANY` / `SQ_WAVE_CYCLES` | 0.862 | 0.871 | | 0.748 | 0.752 | |
+| `TA_TA_BUSY` | 2.93 M | 3.39 M | +15.7% | 2.34 M | 2.34 M | 0% |
+
+1. DRAM read requests are the same with 464 and 512 blocks (+0.08%), and each is 128 bytes (16.78 MB of K and V per layer / 131,400 requests = 127.7 B), so the bytes are read once, as `FETCH_SIZE` showed in section 13.8. The L2 hit rate does not change either.
+2. Each F16 block covers 9% fewer tokens at 512 blocks than at 464 (64 against 70.6), yet each F16 wave lives 2.7% longer, so its time per token rises by about 13%. Q8_0 waves get 4.7% shorter, about in line with their 9% less work.
+3. For F16 the GPU is busy 15% longer per dispatch with counters on (`GRBM_GUI_ACTIVE`), against 37% longer in the trace (26.0 to 35.5 us per dispatch). Counter collection runs one dispatch at a time, so the two are not the same measurement; both rise for F16 and not for Q8_0.
+4. F16 waves spend 86 to 87% of their cycles waiting (`SQ_WAIT_ANY`), Q8_0 75 to 76%, at every block count. The texture addresser (`TA_TA_BUSY`) is 16% busier at 512 blocks for F16 and unchanged for Q8_0.
+5. `SQ_INSTS_TEX_LOAD` is 0 for both: on gfx11 the `global_load` instructions are not counted there. The VMEM issue counter was therefore not measured.
+6. Reading: at 496 and more blocks, each F16 wave takes longer per byte, with the same DRAM requests and the same L2 hit rate, and the texture-address path gets busier. The rise is gradual over the last three steps, so it grows with the number of live blocks rather than appearing at one count. What saturates is not identified by these counters.
+
+**How the kernels load K and V.** The decode kernels, `flash_attn_tile<128, 128, 1, 4, false, false, T, T, false, false>`, were taken out of `libggml-hip.so` (`roc-obj`) and disassembled (`llvm-objdump`). In the source (`fattn-common.cuh`, commit `9835ebd`) F16 goes through `flash_attn_load_tile_impl<..., half2, half2>`, plain 16-byte copies, and Q8_0 and Q4_0 through `flash_attn_load_tile_dequant`, which reads the blocks and writes F16 into the shared tile. Static counts in the kernel bodies:
+
+| Kernel | K and V loads from memory | Bytes per lane per load | Instructions | VGPR | Spills |
+|---|---|---|---|---|---|
+| F16 | 16 x `global_load_b128` | 16 for 8 values | 1367 | 128 | 0 |
+| Q8_0 | 16 x `global_load_b64` + 16 x `global_load_u16` (scales) | 10 for 8 values | 2106 | 130 | 0 |
+| Q4_0 | 16 x `global_load_b64` + 16 x `global_load_u16` (scales) | 10 for 16 values | 2180 | 129 | 0 |
+
+The three kernels write the same shared tile (16 `ds_store_b128` each) and run the same dot products from it (56 `ds_load_b128`, 32 `ds_load_2addr_b64`). They differ in the load: F16 issues half as many memory instructions, each 16 bytes wide, back to back, while Q8_0 and Q4_0 interleave 8-byte and 2-byte loads with the conversion (the Q8_0 kernel has 54% more instructions). This is a static count, not a measurement; it is consistent with F16 being the only type with more requests in flight per wave, and with only F16 slowing as the number of blocks grows, but it does not show it.

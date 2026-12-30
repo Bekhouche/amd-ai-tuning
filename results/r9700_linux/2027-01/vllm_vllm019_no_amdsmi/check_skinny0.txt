@@ -1,0 +1,50 @@
+ERROR 12-30 17:22:53 [__init__.py:64] Failed to load plugin quark_online_quant
+ERROR 12-30 17:22:53 [__init__.py:64] Traceback (most recent call last):
+ERROR 12-30 17:22:53 [__init__.py:64]   File "/home/salah/src/vllm019/vllm/plugins/__init__.py", line 61, in load_plugins_by_group
+ERROR 12-30 17:22:53 [__init__.py:64]     func = plugin.load()
+ERROR 12-30 17:22:53 [__init__.py:64]            ^^^^^^^^^^^^^
+ERROR 12-30 17:22:53 [__init__.py:64]   File "/workspace/miniconda3/envs/vllm019/lib/python3.12/importlib/metadata/__init__.py", line 205, in load
+ERROR 12-30 17:22:53 [__init__.py:64]     module = import_module(match.group('module'))
+ERROR 12-30 17:22:53 [__init__.py:64]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ERROR 12-30 17:22:53 [__init__.py:64]   File "/workspace/miniconda3/envs/vllm019/lib/python3.12/importlib/__init__.py", line 90, in import_module
+ERROR 12-30 17:22:53 [__init__.py:64]     return _bootstrap._gcd_import(name[level:], package, level)
+ERROR 12-30 17:22:53 [__init__.py:64]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ERROR 12-30 17:22:53 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+ERROR 12-30 17:22:53 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+ERROR 12-30 17:22:53 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 1310, in _find_and_load_unlocked
+ERROR 12-30 17:22:53 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+ERROR 12-30 17:22:53 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+ERROR 12-30 17:22:53 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+ERROR 12-30 17:22:53 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+ERROR 12-30 17:22:53 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+ERROR 12-30 17:22:53 [__init__.py:64]   File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+ERROR 12-30 17:22:53 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+ERROR 12-30 17:22:53 [__init__.py:64]   File "/workspace/miniconda3/envs/vllm019/lib/python3.12/site-packages/quark/online_quantization/vllm/__init__.py", line 20, in <module>
+ERROR 12-30 17:22:53 [__init__.py:64]     from .quant_method.linear import (
+ERROR 12-30 17:22:53 [__init__.py:64]   File "/workspace/miniconda3/envs/vllm019/lib/python3.12/site-packages/quark/online_quantization/vllm/quant_method/__init__.py", line 7, in <module>
+ERROR 12-30 17:22:53 [__init__.py:64]     from .moe import (
+ERROR 12-30 17:22:53 [__init__.py:64]   File "/workspace/miniconda3/envs/vllm019/lib/python3.12/site-packages/quark/online_quantization/vllm/quant_method/moe.py", line 25, in <module>
+ERROR 12-30 17:22:53 [__init__.py:64]     from vllm.model_executor.layers.fused_moe import (
+ERROR 12-30 17:22:53 [__init__.py:64] ImportError: cannot import name 'RoutedExperts' from 'vllm.model_executor.layers.fused_moe' (/home/salah/src/vllm019/vllm/model_executor/layers/fused_moe/__init__.py)
+INFO 12-30 17:22:53 [utils.py:233] non-default args: {'skip_tokenizer_init': True, 'load_format': 'dummy', 'dtype': 'float16', 'max_model_len': 1024, 'gpu_memory_utilization': 0.85, 'disable_log_stats': True, 'enforce_eager': True, 'model': '/home/salah/models/llama3-8b-config'}
+Traceback (most recent call last):
+  File "/home/salah/amd-ai-tuning/bench/vllm_skinny_ab.py", line 93, in <module>
+    main()
+  File "/home/salah/amd-ai-tuning/bench/vllm_skinny_ab.py", line 46, in main
+    llm = LLM(model=a.model_dir, load_format="dummy", dtype="float16", skip_tokenizer_init=True, max_model_len=1024,
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salah/src/vllm019/vllm/entrypoints/llm.py", line 382, in __init__
+    self.llm_engine = LLMEngine.from_engine_args(
+                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salah/src/vllm019/vllm/v1/engine/llm_engine.py", line 169, in from_engine_args
+    vllm_config = engine_args.create_engine_config(usage_context)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/salah/src/vllm019/vllm/engine/arg_utils.py", line 1528, in create_engine_config
+    device_config = DeviceConfig(device=cast(Device, current_platform.device_type))
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/miniconda3/envs/vllm019/lib/python3.12/site-packages/pydantic/_internal/_dataclasses.py", line 121, in __init__
+    s.__pydantic_validator__.validate_python(ArgsKwargs(args, kwargs), self_instance=s)
+  File "/home/salah/src/vllm019/vllm/config/device.py", line 73, in __post_init__
+    self.device = torch.device(self.device_type)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: Device string must not be empty

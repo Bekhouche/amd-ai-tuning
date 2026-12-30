@@ -1,0 +1,1 @@
+llama.cpp 68ce80193 vulkan : use 2 rows for multi-column K-quant MMVQ on Intel Xe2 Mesa (#35836)

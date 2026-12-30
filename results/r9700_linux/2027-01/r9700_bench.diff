@@ -1,0 +1,21 @@
+diff --git a/bench/r9700_run.sh b/bench/r9700_run.sh
+index 25ce476..ab475d2 100644
+--- a/bench/r9700_run.sh
++++ b/bench/r9700_run.sh
+@@ -95,14 +95,14 @@ part_llama() {
+   local D=0; for d in 4080 8176 12272 16368 20464 24560 28656 32752; do D=$D,$d; done
+   for p in 1 2; do for kv in f16 q8_0 q4_0; do
+     idle_check
+-    $B/llama-bench -m $Q4 -ngl 99 -fa 1 -ctk $kv -ctv $kv -p 0 -n 16 -d $D -r 3 --prio 2 -o jsonl \
++    $B/llama-bench -m $Q4 -ngl 99 -fa 1 -ctk $kv -ctv $kv -p 0 -n 16 -d $D -r 3 -o jsonl \
+       > $o/ctx_kv${kv}_p$p.jsonl 2> $o/ctx_kv${kv}_p$p.log
+     say "llama ctx kv $kv pass $p rc=$?"
+   done; done
+   # fine steps around 4096 (where the Windows card has its F16 step), 256-token n_kv pads
+   for kv in f16 q8_0 q4_0; do
+     $B/llama-bench -m $Q4 -ngl 99 -fa 1 -ctk $kv -ctv $kv -p 0 -n 16 -d 2800,3056,3312,3568,3824,4080,4336,4592 \
+-      -r 5 --prio 2 -o jsonl > $o/fine_kv$kv.jsonl 2> $o/fine_kv$kv.log
++      -r 5 -o jsonl > $o/fine_kv$kv.jsonl 2> $o/fine_kv$kv.log
+     say "llama fine kv $kv rc=$?"
+   done
+   local RP; RP=$(command -v rocprofv3 || echo /opt/rocm/bin/rocprofv3)

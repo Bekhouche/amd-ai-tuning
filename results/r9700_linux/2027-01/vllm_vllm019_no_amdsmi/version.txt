@@ -1,0 +1,4 @@
+vllm 0.19.1.dev0+g2a69949bd.d20261230 torch 2.10.0+rocm7.0 7.0.51831
+2a69949bdadf0e8942b7a1619b229cb475beef20
+ csrc/quantization/gptq/compat.cuh | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)

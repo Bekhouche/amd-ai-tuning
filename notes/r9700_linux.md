@@ -219,3 +219,76 @@ New script `bench/smi_sample.py` parses `amd-smi metric --json` (the text output
 6. Not done: item 1.5 (library logs, so the chosen solution for the default heuristic was not read from a log); the spec page was not read directly (section 8.4).
 7. Failed commands: `curl` to the AMD product page from r9700_linux (`curl: (92) HTTP/2 stream 1 was not closed cleanly: INTERNAL_ERROR`); two WebFetch attempts on the same page timed out after 60 s. Nothing else failed.
 8. No commits or pushes were made.
+
+## 9. Power limit, vLLM skinny GEMM and llama.cpp attention (2026-12-30)
+
+Second visit, run by an agent on the box from `notes/r9700_runbook.md` with `bench/r9700_run.sh`. Same machine and GPU as section 1, but shared with other jobs this time (5-minute load average up to 43 on 32 cores). The conda env `rocm` of section 1 was not there; env `salah` was used (Python 3.12.14, torch 2.10.0+rocm7.0, unchanged). Everything the agent reported as a deviation is in `results/r9700_linux/2027-01/problems.md`. Raw files: `results/r9700_linux/2027-01/` (the rocprofv3 traces and counter files, 143 MB, are not in the repo; their summary is `llama_summary.txt`).
+
+### 9.1 Power limit (Part A)
+
+Cap set with `sudo amd-smi set -g 0 -o <W>` and read back each time (`power/cap_read.txt`; back at 300 W at the end). At each cap: 30 s of 8192 FP16 GEMM (`gemm_loop.py`), then batch-1 decode of the Llama-3-8B shape in plain torch (`llama_graph_decode.py`, TunableOp file tuned once at 300 W and reused, eager then HIP graph, 15 x 128 steps each), with `smi_sample.py` running throughout; power is the mean over each phase from its `.marks` times, first 5 s dropped. Two passes, 300 to 210 W and back up; they agree within 0.1 tok/s and 6 W. Mean of the two passes (I recomputed it from the raw files; it matches the agent's `power_summary.md`):
+
+| Cap | GEMM TFLOPS | GEMM W | GFLOPS/W | Graph decode tok/s | W | tok/J | Eager decode tok/s | W | tok/J |
+|---|---|---|---|---|---|---|---|---|---|
+| 300 W | 115.5 | 298 | 387 | 27.72 | 250 | 0.111 | 26.73 | 240 | 0.111 |
+| 270 W | 108.3 | 270 | 402 | 27.74 | 251 | 0.111 | 26.73 | 240 | 0.111 |
+| 240 W | 99.2 | 237 | 419 | 27.61 | 239 | 0.116 | 26.70 | 238 | 0.112 |
+| 210 W | 88.7 | 209 | 423 | 27.34 | 209 | 0.131 | 26.48 | 209 | 0.126 |
+
+1. Batch-1 decode draws about 250 W with no cap, so 270 W changes nothing. At 210 W it loses 1.4% of its speed and gains 18% in tokens per joule (graph) and 14% (eager).
+2. The large GEMM is at the cap at every setting (it was power-limited at 300 W in section 5). At 210 W it loses 23% of its throughput and gains 9% per watt.
+3. The lowest cap the card accepts is 210 W, so the curve was not followed further down.
+
+### 9.2 vLLM skinny GEMM on and off (Part B)
+
+`bench/vllm_skinny_ab.py` as in 7900 XTX section 12.1 (random Llama-3-8B weights, FP16, CUDA graphs, 128-token prompt, 129 tokens), batch 1 to 8, 3 runs per setting with 3 repetitions each, settings alternating. Two builds, both with `PYTORCH_ROCM_ARCH=gfx1201` against the system ROCm 10.0:
+
+1. v0.19.0 (`2a69949`) with torch 2.10.0+rocm7.0. It does not compile with ROCm 10's clang as released (`atomicAdd` is ambiguous in the GPTQ code); a one-line change disables vLLM's own `atomicAdd` wrappers on ROCm (`vllm019_compile_fix.diff`, GPTQ code only). The `amdsmi` Python package had to be installed from `/opt/rocm/share/amd_smi`. So this is v0.19.0 plus that fix, not stock.
+2. main (`f2d39f0a99`, reports itself as 0.36.0rc1.dev1156) with torch 2.14.1+rocm7.2, which main requires. The two builds differ in torch as well as in vLLM.
+
+Median ms per decode step over 9 samples (min to max), and the DRAM bandwidth this implies for the 15.01 GB of weights read per step:
+
+| Batch | v0.19.0 on | v0.19.0 off | on faster by | main on | main off | on faster by |
+|---|---|---|---|---|---|---|
+| 1 | 27.43 (27.37 to 29.27), 547 GB/s | 35.20 (32.37 to 35.89), 426 GB/s | 22% | 24.54 (21.88 to 27.33), 612 GB/s | 32.50 (29.86 to 35.27), 462 GB/s | 24% |
+| 2 | 27.61 (27.28 to 29.16) | 35.11 (33.23 to 35.70) | 21% | 31.07 (28.41 to 31.17) | 32.58 (29.89 to 32.73) | 5% |
+| 3 | 27.92 (27.60 to 28.61) | 35.54 (35.53 to 35.81) | 21% | 32.15 (32.01 to 32.36) | 33.34 (33.07 to 33.39) | 4% |
+| 4 | 27.95 (27.62 to 28.29) | 35.55 (35.21 to 35.58) | 21% | 32.22 (32.06 to 32.33) | 33.40 (33.09 to 33.42) | 4% |
+| 5 | 36.44 (36.18 to 36.60) | 36.46 (36.16 to 37.65) | 0% | 26.87 (26.60 to 31.37) | 33.68 (33.45 to 33.75) | 20% |
+| 6 | 36.44 (36.13 to 36.80) | 36.43 (36.38 to 36.52) | 0% | 26.92 (26.66 to 26.93) | 33.74 (33.48 to 34.06) | 20% |
+| 7 | 36.51 (36.47 to 36.54) | 36.55 (36.48 to 36.61) | 0% | 26.97 (26.68 to 27.29) | 33.87 (33.61 to 33.92) | 20% |
+| 8 | 36.41 (36.34 to 36.95) | 36.49 (36.43 to 36.79) | 0% | 26.99 (26.70 to 27.27) | 33.94 (33.67 to 34.68) | 20% |
+
+**Kernels.** main, torch profiler (`vllm_vllmmain/check_skinny*.txt`): with the flag on, batch 1 runs `wvSplitK_hf_sml_<__half,32,2,16,8,2,1>` and batch 8 runs `swmmacGemmRegular<__half,8,...>`; with it off, both run hipBLASLt (`Cijk_..._MT128x128x32`). At start-up main logs its skinny-GEMM guard for three weights at n = 2: the fused gate/up projection (28672 x 4096, 235 MB), the down projection (4096 x 14336, 117 MB) and the output layer (128256 x 4096, 1.05 GB) exceed the cap of 67,108,864 bytes ("the hardware memory-side cache size when unset", `VLLM_SKINNY_GEMM_MAX_WEIGHT_BYTES`), so wvSplitK is skipped for them. v0.19.0: the profiler lists were empty and rocprofv3 crashed (rc 139) with torch 2.10.0+rocm7.0; the HIP runtime log shows wvSplitK launches with the flag on and none with it off, but not which batch they serve.
+
+1. v0.19.0 behaves as on the 7900 XTX (section 12.1 there): the flag is worth 21 to 22% at batch 1 to 4, batch 5 and up leave the skinny path and the two settings agree, and batch 5 costs 30% more per step than batch 4.
+2. On main the flag is worth 24% at batch 1 and 20% at batch 5 to 8, where RDNA4 gets `swmmacGemmRegular` (seen at batch 8; batch 5 to 7 have the same step time). At batch 2 to 4 it is worth only 4 to 5%: the guard sends the MLP and output weights, most of the 15 GB read per step, to hipBLASLt. On this card batch 2 to 4 are therefore slower per step than batch 5 to 8 with main (31.1 to 32.2 against 26.9 to 27.0 ms), and slower than v0.19.0 at the same batch (27.6 to 28.0 ms).
+3. main at batch 1 is 11% faster than v0.19.0 (24.54 against 27.43 ms, 612 against 547 GB/s), with a wide spread (21.88 to 27.33); the builds differ in torch too, so this is not attributed to vLLM alone.
+4. Not measured: the guard's effect with the cap raised (`VLLM_SKINNY_GEMM_MAX_WEIGHT_BYTES`), and which kernel serves batch 2 to 7 on main (only batch 1 and 8 were profiled).
+
+### 9.3 llama.cpp decode attention up to 32k (Part C)
+
+Upstream llama.cpp `68ce80193` (not the `9835ebd` of the 7900 XTX notes), HIP build for gfx1201, the random Llama-3-8B Q4_0 GGUF of 7900 XTX section 13. `llama-bench -p 0 -n 16 -fa 1 -ctk X -ctv X`, depth 0 to 32752 in 4096 steps (2 passes x 3 repetitions) and 2800 to 4592 in 256 steps (5 repetitions), plus one rocprofv3 kernel trace per KV type at 3824, 4080 and 8176. `--prio 2` needs root on Linux, so the runs used the default priority; on the shared box single samples are up to 6 times slower than the others at the same depth, so every value here is a median. Summary: `llama_summary.txt` (`llama_sum.py`).
+
+Median ms per token:
+
+| Depth | F16 KV | Q8_0 KV | Q4_0 KV |
+|---|---|---|---|
+| 0 | 8.82 | 9.04 | 9.12 |
+| 4080 | 9.59 | 9.55 | 9.54 |
+| 8176 | 10.57 | 10.11 | 9.98 |
+| 16368 | 12.24 | 11.32 | 11.14 |
+| 24560 | 14.01 | 12.29 | 12.03 |
+| 32752 | 15.49 | 13.27 | 12.77 |
+
+1. The cost of 32752 tokens of context against depth 0 is 6.67 ms with F16 KV for 4.29 GB of K and V (644 GB/s), 4.23 ms with Q8_0 for 2.28 GB (539 GB/s) and 3.65 ms with Q4_0 for 1.21 GB (331 GB/s). Q4_0 is still the fastest at 32k, but F16 reads its bytes fastest. I have not confirmed the card's memory bandwidth on AMD's page (section 8.4), so these are not given as a share of peak.
+2. The fine steps rise smoothly (F16 9.26 to 9.62 ms from 2800 to 4592); there is no step near 4096 like the one on the 7900 XTX.
+3. The decode tile kernel (`flash_attn_tile`) launches 192 blocks (24 per head) at every length traced. The 7900 XTX under Windows launches 512 to 528 at the same lengths (7900 XTX sections 13.5 and 13.9), so the range where its F16 kernel slows down is never reached here. Tile kernel, us per token over 32 layers, and GB/s for the K and V bytes: F16 952 (564 GB/s) at n_kv 4096 and 1802 (596 GB/s) at 8192; Q8_0 589 (484) and 1063 (537); Q4_0 525 (288) and 943 (320). VGPR 120 for F16 and Q8_0, 128 for Q4_0.
+4. **Counters.** `FETCH_SIZE` was accepted but every one of the 176,891 values is 0, on every kernel, so it is not usable on gfx1201 with this rocprofv3. `WRITE_SIZE` is not available (rocprofv3: "Missing: [WRITE_SIZE]").
+
+### 9.4 Problems
+
+1. The box could not log in to the Windows machine over SSH (the key was not installed there); the repo bundle went through another machine.
+2. vLLM: `pip install -r requirements/rocm.txt` replaced torch with PyPI torch 2.16.0 in both clones; the builds were redone with torch pinned. 32 parallel compile jobs exhausted the box's memory; `MAX_JOBS=4` was used.
+3. llama.cpp: the first Part C run failed on `--prio 2` (no root); the flag was removed (`r9700_bench.diff`) and Part C rerun.
+4. The box was shared during all runs; Part C is the most affected (medians used), Parts A and B repeat within the ranges in their tables.

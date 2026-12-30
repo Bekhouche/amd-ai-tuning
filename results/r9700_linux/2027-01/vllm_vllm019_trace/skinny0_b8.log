@@ -1,0 +1,6 @@
+W1230 20:12:09.508157 2853919 simple_timer.cpp:55] [rocprofv3] tool initialization ::     0.000243 sec
+W1230 20:12:09.508325 2853919 simple_timer.cpp:55] [rocprofv3] 'python bench/vllm_skinny_ab.py --model-dir /home/salah/models/llama3-8b-config --batches 8 --tokens 16 --reps 1 --gpu-mem 0.85 --out /home/salah/amd-ai-tuning/results/r9700_linux/2027-01/vllm_vllm019_trace/skinny0_b8.jsonl' ::     0.000000 sec
+*** SIGSEGV received at time=1798654330 on cpu 26 ***
+[symbolize_elf.inc : 379] RAW: Unable to get high fd: rc=0, limit=1024
+PC: @     0x76687bc4f195  (unknown)  (anonymous namespace)::CommandLineParser::forEachSubCommand()
+    @ ... and at least 1 more frames

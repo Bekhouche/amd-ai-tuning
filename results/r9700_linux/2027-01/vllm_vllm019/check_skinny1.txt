@@ -1,0 +1,99 @@
+WARNING 12-30 17:24:41 [quark_ocp_mx.py:151] AITER is not found or QuarkOCP_MX is not supported on the current platform. QuarkOCP_MX quantization will not be available.
+ERROR 12-30 17:24:41 [__init__.py:64] Failed to load plugin quark_online_quant
+ERROR 12-30 17:24:41 [__init__.py:64] Traceback (most recent call last):
+ERROR 12-30 17:24:41 [__init__.py:64]   File "/home/salah/src/vllm019/vllm/plugins/__init__.py", line 61, in load_plugins_by_group
+ERROR 12-30 17:24:41 [__init__.py:64]     func = plugin.load()
+ERROR 12-30 17:24:41 [__init__.py:64]            ^^^^^^^^^^^^^
+ERROR 12-30 17:24:41 [__init__.py:64]   File "/workspace/miniconda3/envs/vllm019/lib/python3.12/importlib/metadata/__init__.py", line 205, in load
+ERROR 12-30 17:24:41 [__init__.py:64]     module = import_module(match.group('module'))
+ERROR 12-30 17:24:41 [__init__.py:64]              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ERROR 12-30 17:24:41 [__init__.py:64]   File "/workspace/miniconda3/envs/vllm019/lib/python3.12/importlib/__init__.py", line 90, in import_module
+ERROR 12-30 17:24:41 [__init__.py:64]     return _bootstrap._gcd_import(name[level:], package, level)
+ERROR 12-30 17:24:41 [__init__.py:64]            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ERROR 12-30 17:24:41 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+ERROR 12-30 17:24:41 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+ERROR 12-30 17:24:41 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 1310, in _find_and_load_unlocked
+ERROR 12-30 17:24:41 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+ERROR 12-30 17:24:41 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 1387, in _gcd_import
+ERROR 12-30 17:24:41 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 1360, in _find_and_load
+ERROR 12-30 17:24:41 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 1331, in _find_and_load_unlocked
+ERROR 12-30 17:24:41 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 935, in _load_unlocked
+ERROR 12-30 17:24:41 [__init__.py:64]   File "<frozen importlib._bootstrap_external>", line 999, in exec_module
+ERROR 12-30 17:24:41 [__init__.py:64]   File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+ERROR 12-30 17:24:41 [__init__.py:64]   File "/workspace/miniconda3/envs/vllm019/lib/python3.12/site-packages/quark/online_quantization/vllm/__init__.py", line 20, in <module>
+ERROR 12-30 17:24:41 [__init__.py:64]     from .quant_method.linear import (
+ERROR 12-30 17:24:41 [__init__.py:64]   File "/workspace/miniconda3/envs/vllm019/lib/python3.12/site-packages/quark/online_quantization/vllm/quant_method/__init__.py", line 7, in <module>
+ERROR 12-30 17:24:41 [__init__.py:64]     from .moe import (
+ERROR 12-30 17:24:41 [__init__.py:64]   File "/workspace/miniconda3/envs/vllm019/lib/python3.12/site-packages/quark/online_quantization/vllm/quant_method/moe.py", line 25, in <module>
+ERROR 12-30 17:24:41 [__init__.py:64]     from vllm.model_executor.layers.fused_moe import (
+ERROR 12-30 17:24:41 [__init__.py:64] ImportError: cannot import name 'RoutedExperts' from 'vllm.model_executor.layers.fused_moe' (/home/salah/src/vllm019/vllm/model_executor/layers/fused_moe/__init__.py)
+INFO 12-30 17:24:41 [utils.py:233] non-default args: {'skip_tokenizer_init': True, 'load_format': 'dummy', 'dtype': 'float16', 'max_model_len': 1024, 'gpu_memory_utilization': 0.85, 'disable_log_stats': True, 'enforce_eager': True, 'model': '/home/salah/models/llama3-8b-config'}
+WARNING 12-30 17:24:41 [arg_utils.py:1390] The global random seed is set to 0. Since VLLM_ENABLE_V1_MULTIPROCESSING is set to False, this may affect the random state of the Python process that launched vLLM.
+INFO 12-30 17:24:45 [model.py:549] Resolved architecture: LlamaForCausalLM
+INFO 12-30 17:24:45 [model.py:1678] Using max model len 1024
+INFO 12-30 17:24:45 [scheduler.py:238] Chunked prefill is enabled with max_num_batched_tokens=8192.
+INFO 12-30 17:24:45 [vllm.py:790] Asynchronous scheduling is enabled.
+WARNING 12-30 17:24:45 [vllm.py:848] Enforce eager set, disabling torch.compile and CUDAGraphs. This is equivalent to setting -cc.mode=none -cc.cudagraph_mode=none
+WARNING 12-30 17:24:45 [vllm.py:859] Inductor compilation was disabled by user settings, optimizations settings that are only active during inductor compilation will be ignored.
+INFO 12-30 17:24:45 [vllm.py:1025] Cudagraph is disabled under eager mode
+INFO 12-30 17:24:45 [compilation.py:290] Enabled custom fusions: norm_quant, act_quant
+INFO 12-30 17:24:45 [core.py:105] Initializing a V1 LLM engine (v0.19.1.dev0+g2a69949bd.d20261230) with config: model='/home/salah/models/llama3-8b-config', speculative_config=None, tokenizer='/home/salah/models/llama3-8b-config', skip_tokenizer_init=True, tokenizer_mode=auto, revision=None, tokenizer_revision=None, trust_remote_code=False, dtype=torch.float16, max_seq_len=1024, download_dir=None, load_format=dummy, tensor_parallel_size=1, pipeline_parallel_size=1, data_parallel_size=1, decode_context_parallel_size=1, dcp_comm_backend=ag_rs, disable_custom_all_reduce=True, quantization=None, enforce_eager=True, enable_return_routed_experts=False, kv_cache_dtype=auto, device_config=cuda, structured_outputs_config=StructuredOutputsConfig(backend='auto', disable_any_whitespace=False, disable_additional_properties=False, reasoning_parser='', reasoning_parser_plugin='', enable_in_reasoning=False), observability_config=ObservabilityConfig(show_hidden_metrics_for_version=None, otlp_traces_endpoint=None, collect_detailed_traces=None, kv_cache_metrics=False, kv_cache_metrics_sample=0.01, cudagraph_metrics=False, enable_layerwise_nvtx_tracing=False, enable_mfu_metrics=False, enable_mm_processor_stats=False, enable_logging_iteration_details=False), seed=0, served_model_name=/home/salah/models/llama3-8b-config, enable_prefix_caching=True, enable_chunked_prefill=True, pooler_config=None, compilation_config={'mode': <CompilationMode.NONE: 0>, 'debug_dump_path': None, 'cache_dir': '', 'compile_cache_save_format': 'binary', 'backend': 'inductor', 'custom_ops': ['+sparse_attn_indexer', 'all'], 'splitting_ops': [], 'compile_mm_encoder': False, 'cudagraph_mm_encoder': False, 'encoder_cudagraph_token_budgets': [], 'encoder_cudagraph_max_images_per_batch': 0, 'compile_sizes': [], 'compile_ranges_endpoints': [8192], 'inductor_compile_config': {'enable_auto_functionalized_v2': False, 'size_asserts': False, 'alignment_asserts': False, 'scalar_asserts': False, 'combo_kernels': True, 'benchmark_combo_kernel': True}, 'inductor_passes': {}, 'cudagraph_mode': <CUDAGraphMode.NONE: 0>, 'cudagraph_num_of_warmups': 0, 'cudagraph_capture_sizes': [], 'cudagraph_copy_inputs': False, 'cudagraph_specialize_lora': True, 'use_inductor_graph_partition': False, 'pass_config': {'fuse_norm_quant': True, 'fuse_act_quant': True, 'fuse_attn_quant': False, 'enable_sp': False, 'fuse_gemm_comms': False, 'fuse_allreduce_rms': False}, 'max_cudagraph_capture_size': 0, 'dynamic_shapes_config': {'type': <DynamicShapesType.BACKED: 'backed'>, 'evaluate_guards': False, 'assume_32_bit_indexing': False}, 'local_cache_dir': None, 'fast_moe_cold_start': True, 'static_all_moe_layers': []}
+INFO 12-30 17:24:46 [parallel_state.py:1400] world_size=1 rank=0 local_rank=0 distributed_init_method=tcp://192.168.12.45:48329 backend=nccl
+INFO 12-30 17:24:46 [parallel_state.py:1716] rank 0 in world size 1 is assigned as DP rank 0, PP rank 0, PCP rank 0, TP rank 0, EP rank N/A, EPLB rank N/A
+INFO 12-30 17:24:46 [gpu_model_runner.py:4735] Starting to load model /home/salah/models/llama3-8b-config...
+INFO 12-30 17:24:47 [rocm.py:496] Using ROCM_ATTN backend out of potential backends: ['ROCM_ATTN', 'TRITON_ATTN'].
+WARNING 12-30 17:24:47 [compilation.py:1220] Op 'sparse_attn_indexer' not present in model, enabling with '+sparse_attn_indexer' has no effect
+INFO 12-30 17:24:47 [gpu_model_runner.py:4820] Model loading took 15.01 GiB memory and 0.257198 seconds
+In file included from /workspace/miniconda3/envs/vllm019/include/python3.12/Python.h:12,
+                 from /tmp/tmpmq2xlw10/hip_utils.c:5:
+/workspace/miniconda3/envs/vllm019/include/python3.12/pyconfig.h:1874:9: warning: ‘_POSIX_C_SOURCE’ redefined
+ 1874 | #define _POSIX_C_SOURCE 200809L
+      |         ^~~~~~~~~~~~~~~
+In file included from /usr/include/x86_64-linux-gnu/bits/libc-header-start.h:33,
+                 from /usr/include/stdint.h:26,
+                 from /usr/lib/gcc/x86_64-linux-gnu/15/include/stdint.h:11,
+                 from /workspace/miniconda3/envs/vllm019/lib/python3.12/site-packages/triton/backends/amd/include/hip/hip_runtime.h:48,
+                 from /tmp/tmpmq2xlw10/hip_utils.c:2:
+/usr/include/features.h:319:10: note: this is the location of the previous definition
+  319 | # define _POSIX_C_SOURCE        202405L
+      |          ^~~~~~~~~~~~~~~
+/workspace/miniconda3/envs/vllm019/lib/python3.12/site-packages/triton/knobs.py:504: UserWarning: TRITON_DEFAULT_FP_FUSION is unset: defaulting to FP fusion ENABLED for backward compatibility in Triton 3.9. The default will change to DISABLED in Triton 3.10; set TRITON_DEFAULT_FP_FUSION=1 to keep fusion enabled or =0 to adopt the new default early and silence this warning.
+  warn_once(FP_FUSION_DEFAULT_WARNING)
+INFO 12-30 17:24:54 [gpu_worker.py:436] Available KV cache memory: 10.84 GiB
+INFO 12-30 17:24:54 [kv_cache_utils.py:1319] GPU KV cache size: 88,768 tokens
+INFO 12-30 17:24:54 [kv_cache_utils.py:1324] Maximum concurrency for 1,024 tokens per request: 86.69x
+INFO 12-30 17:24:54 [core.py:283] init engine (profile, create kv cache, warmup model) took 6.75 seconds
+WARNING 12-30 17:24:54 [base.py:266] Using None for EOS token id because tokenizer is not initialized
+/workspace/miniconda3/envs/vllm019/lib/python3.12/site-packages/torch/profiler/profiler.py:217: UserWarning: Warning: Profiler clears events at the end of each cycle.Only events from the current cycle will be reported.To keep events across cycles, set acc_events=True.
+  _warn_once(
+[rank0]:[W1230 17:24:57.073514384 collection.cpp:1148] Warning: ROCTracer produced duplicate flow start: 3 (function operator())
+skinny=1 batch 1: GEMM-like kernels over 9 tokens
+skinny=1 batch 8: GEMM-like kernels over 9 tokens
+[rank0]:[W1230 17:24:58.892064681 ProcessGroupNCCL.cpp:1553] Warning: WARNING: destroy_process_group() was not called before program exit, which can leak resources. For more info, please see https://pytorch.org/docs/stable/distributed.html#shutdown (function operator())
+nanobind: leaked 4 instances!
+nanobind: leaked 65 types!
+ - leaked type "triton._C.libtriton.ir.block"
+ - leaked type "triton._C.libtriton.nvidia.cublas.CublasLt"
+ - leaked type "triton._C.libtriton.ir.integer_attr"
+ - leaked type "triton._C.libtriton.ir.source_mgr_diag"
+ - leaked type "BUFFER_TYPE"
+ - leaked type "triton._C.libtriton.ir.operation"
+ - leaked type "triton._C.libtriton.ir.ForOp"
+ - leaked type "PADDING_OPTION"
+ - leaked type "ROUNDING_MODE"
+ - leaked type "triton._C.libtriton.ir.type"
+ - ... skipped remainder
+nanobind: leaked 520 functions!
+ - leaked function ""
+ - leaked function "enable_debug"
+ - leaked function "create_threadwise_inline_asm"
+ - leaked function "__init__"
+ - leaked function ""
+ - leaked function "create_tdm_prefetch"
+ - leaked function "create_clc_load_result"
+ - leaked function "is_declaration"
+ - leaked function "create_buffer_load_to_local"
+ - leaked function "create_atomic_cas"
+ - ... skipped remainder
+nanobind: this is likely caused by a reference counting issue in the binding code.
+See https://nanobind.readthedocs.io/en/latest/refleaks.html

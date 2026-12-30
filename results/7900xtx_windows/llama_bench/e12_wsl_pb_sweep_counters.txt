@@ -1,0 +1,48 @@
+TRACE, n_kv 4096: tile us per token (32 layers), pass1 / pass2, median; share of 960 GB/s; combine; median single dispatch us
+  f16   pb58 464 blocks:   892.6 /   821.5  med   857.0 ( 65%) step          combine 196.7  dispatch  26.0
+  f16   pb59 472 blocks:   893.1 /   866.9  med   880.0 ( 64%) step   +23.0  combine 212.6  dispatch  26.7
+  f16   pb60 480 blocks:   899.3 /   902.3  med   900.8 ( 62%) step   +20.8  combine 220.6  dispatch  27.3
+  f16   pb61 488 blocks:   934.2 /   857.2  med   895.7 ( 62%) step    -5.1  combine 215.4  dispatch  27.3
+  f16   pb62 496 blocks:   983.6 /   940.5  med   962.0 ( 58%) step   +66.4  combine 218.5  dispatch  29.4
+  f16   pb63 504 blocks:  1035.4 /  1075.5  med  1055.5 ( 53%) step   +93.4  combine 221.5  dispatch  32.4
+  f16   pb64 512 blocks:  1116.1 /  1193.0  med  1154.5 ( 48%) step   +99.1  combine 196.7  dispatch  35.5
+  f16   pb65 512 blocks:  1157.0 /  1112.7  med  1134.8 ( 49%) step   -19.7  combine 194.4  dispatch  34.9
+  f16   pb66 512 blocks:  1126.6 /  1114.0  med  1120.3 ( 50%) step   -14.5  combine 191.6  dispatch  34.5
+  q8_0  pb58 464 blocks:   735.5 /   765.2  med   750.3 ( 40%) step          combine 190.7  dispatch  22.3
+  q8_0  pb59 472 blocks:   736.6 /   787.8  med   762.2 ( 39%) step   +11.9  combine 204.9  dispatch  22.7
+  q8_0  pb60 480 blocks:   819.3 /   780.5  med   799.9 ( 37%) step   +37.7  combine 217.1  dispatch  23.8
+  q8_0  pb61 488 blocks:   769.2 /   757.3  med   763.2 ( 39%) step   -36.7  combine 206.0  dispatch  22.8
+  q8_0  pb62 496 blocks:   761.5 /   761.0  med   761.3 ( 39%) step    -1.9  combine 210.0  dispatch  22.7
+  q8_0  pb63 504 blocks:   768.4 /   802.1  med   785.2 ( 38%) step   +23.9  combine 220.2  dispatch  23.4
+  q8_0  pb64 512 blocks:   801.7 /   828.3  med   815.0 ( 36%) step   +29.8  combine 201.1  dispatch  24.3
+  q8_0  pb65 512 blocks:   792.4 /   765.8  med   779.1 ( 38%) step   -35.9  combine 192.5  dispatch  23.3
+  q8_0  pb66 512 blocks:   761.2 /   759.4  med   760.3 ( 39%) step   -18.8  combine 188.1  dispatch  22.7
+
+PMC: median per tile dispatch (one layer)
+  kv    pb            GL2C_HIT      GL2C_MC_RDREQ          GL2C_MISS    GRBM_GUI_ACTIVE     SQ_BUSY_CYCLES  SQ_INSTS_TEX_LOAD SQ_INST_CYCLES_VME        SQ_WAIT_ANY   SQ_WAIT_INST_ANY           SQ_WAVES     SQ_WAVE_CYCLES         TA_TA_BUSY
+  f16    58          1.412e+04          1.313e+05          1.389e+05           7.29e+04           1.74e+06                  0          4.944e+05          5.195e+07          6.485e+06               1856          6.028e+07          2.928e+06
+  f16    60          1.419e+04          1.313e+05          1.391e+05          7.306e+04           1.72e+06                  0          4.955e+05          5.455e+07          6.816e+06               1920          6.415e+07          2.848e+06
+  f16    62          1.481e+04          1.314e+05          1.394e+05           7.65e+04          1.854e+06                  0          4.966e+05          5.654e+07          6.831e+06               1984          6.591e+07          2.882e+06
+  f16    63          1.498e+04          1.314e+05          1.396e+05           8.03e+04          1.976e+06                  0          4.971e+05          5.783e+07          6.971e+06               2016           6.65e+07          3.471e+06
+  f16    64          1.508e+04          1.314e+05          1.397e+05           8.41e+04          2.138e+06                  0          4.977e+05          5.949e+07           6.85e+06               2048          6.833e+07          3.387e+06
+  f16    66          1.508e+04          1.314e+05          1.397e+05          8.442e+04          2.135e+06                  0          4.977e+05          5.961e+07          6.846e+06               2048           6.82e+07          3.522e+06
+  q8_0   58            1.1e+05          7.013e+04          7.767e+04          7.469e+04          1.816e+06                  0          5.599e+05          4.656e+07          1.152e+07               1856          6.224e+07           2.34e+06
+  q8_0   60           7.94e+04          7.024e+04          7.804e+04          7.721e+04          1.756e+06                  0           5.61e+05          4.838e+07          1.243e+07               1920          6.463e+07          2.253e+06
+  q8_0   62           1.12e+05          7.127e+04          7.933e+04          7.494e+04          1.838e+06                  0          5.621e+05          4.895e+07          1.219e+07               1984          6.485e+07          2.282e+06
+  q8_0   63          1.114e+05          7.162e+04          7.981e+04          8.322e+04          1.862e+06                  0          5.627e+05          4.899e+07          1.213e+07               2016           6.52e+07          2.361e+06
+  q8_0   64          1.112e+05            7.2e+04          8.032e+04          7.411e+04          1.897e+06                  0          5.632e+05          4.924e+07            1.2e+07               2048          6.546e+07          2.336e+06
+  q8_0   66          1.111e+05          7.199e+04          8.031e+04          7.465e+04            1.9e+06                  0          5.632e+05          4.981e+07          1.216e+07               2048          6.556e+07          2.403e+06
+
+Derived per tile dispatch: avg waves = SQ_WAVE_CYCLES/SQ_BUSY_CYCLES; wait share = SQ_WAIT_ANY/SQ_WAVE_CYCLES; L2 hit = HIT/(HIT+MISS)
+  f16   pb58: waves   1856  avg waves   34.6  wait 0.862  wait_inst 0.108  vmem_cyc/wave_cyc 0.008  L2 hit 0.092  MC_RDREQ 1.313e+05  TA busy 2.928e+06  busy 1.74e+06  gui 7.29e+04
+  f16   pb60: waves   1920  avg waves   37.3  wait 0.850  wait_inst 0.106  vmem_cyc/wave_cyc 0.008  L2 hit 0.093  MC_RDREQ 1.313e+05  TA busy 2.848e+06  busy 1.72e+06  gui 7.306e+04
+  f16   pb62: waves   1984  avg waves   35.6  wait 0.858  wait_inst 0.104  vmem_cyc/wave_cyc 0.008  L2 hit 0.096  MC_RDREQ 1.314e+05  TA busy 2.882e+06  busy 1.854e+06  gui 7.65e+04
+  f16   pb63: waves   2016  avg waves   33.7  wait 0.870  wait_inst 0.105  vmem_cyc/wave_cyc 0.007  L2 hit 0.097  MC_RDREQ 1.314e+05  TA busy 3.471e+06  busy 1.976e+06  gui 8.03e+04
+  f16   pb64: waves   2048  avg waves   32.0  wait 0.871  wait_inst 0.100  vmem_cyc/wave_cyc 0.007  L2 hit 0.097  MC_RDREQ 1.314e+05  TA busy 3.387e+06  busy 2.138e+06  gui 8.41e+04
+  f16   pb66: waves   2048  avg waves   31.9  wait 0.874  wait_inst 0.100  vmem_cyc/wave_cyc 0.007  L2 hit 0.097  MC_RDREQ 1.314e+05  TA busy 3.522e+06  busy 2.135e+06  gui 8.442e+04
+  q8_0  pb58: waves   1856  avg waves   34.3  wait 0.748  wait_inst 0.185  vmem_cyc/wave_cyc 0.009  L2 hit 0.586  MC_RDREQ 7.013e+04  TA busy 2.34e+06  busy 1.816e+06  gui 7.469e+04
+  q8_0  pb60: waves   1920  avg waves   36.8  wait 0.749  wait_inst 0.192  vmem_cyc/wave_cyc 0.009  L2 hit 0.504  MC_RDREQ 7.024e+04  TA busy 2.253e+06  busy 1.756e+06  gui 7.721e+04
+  q8_0  pb62: waves   1984  avg waves   35.3  wait 0.755  wait_inst 0.188  vmem_cyc/wave_cyc 0.009  L2 hit 0.585  MC_RDREQ 7.127e+04  TA busy 2.282e+06  busy 1.838e+06  gui 7.494e+04
+  q8_0  pb63: waves   2016  avg waves   35.0  wait 0.751  wait_inst 0.186  vmem_cyc/wave_cyc 0.009  L2 hit 0.583  MC_RDREQ 7.162e+04  TA busy 2.361e+06  busy 1.862e+06  gui 8.322e+04
+  q8_0  pb64: waves   2048  avg waves   34.5  wait 0.752  wait_inst 0.183  vmem_cyc/wave_cyc 0.009  L2 hit 0.581  MC_RDREQ 7.2e+04  TA busy 2.336e+06  busy 1.897e+06  gui 7.411e+04
+  q8_0  pb66: waves   2048  avg waves   34.5  wait 0.760  wait_inst 0.186  vmem_cyc/wave_cyc 0.009  L2 hit 0.580  MC_RDREQ 7.199e+04  TA busy 2.403e+06  busy 1.9e+06  gui 7.465e+04

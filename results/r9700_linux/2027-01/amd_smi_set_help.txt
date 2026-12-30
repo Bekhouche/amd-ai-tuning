@@ -1,0 +1,66 @@
+usage: amd-smi set [-h]
+                   [-f % | -l LEVEL | -P PROFILE_LEVEL | -d SCLKMAX | -C TYPE/INDEX | -M PARTITION | -a MODE | -o WATTS [[PWR_TYPE]
+                   ...] | -p POLICY_ID | -x POLICY_ID | -c CLK_TYPE [PERF_LEVELS ...] | -S
+                   STATUS | -F FRMT1,FRMT2 | -L CLK_TYPE LIM_TYPE VALUE | -R STATUS | -m
+                   INDEX | -G GB] [-g GPU [GPU ...]] [--json | --csv] [--file FILE]
+                   [--overwrite] [--append] [--loglevel LEVEL]
+
+AMD System Management Interface | Version: 27.0.0+6b0e43f3 | ROCm version: 10.0.0 | Platform: Linux Baremetal
+
+If no GPU is specified, will select all GPUs on the system.                                    
+A set argument must be provided; Multiple set arguments are accepted.                                    
+Requires 'sudo' privileges.
+
+Set Arguments:
+  -h, --help                                                   show this help message and exit
+  -f, --fan %                                                  Set GPU fan speed (0-255 or 0-100%)
+  -l, --perf-level LEVEL                                       Set one of the following performance levels:
+                                                               	AUTO, LOW, HIGH, MANUAL, STABLE_STD, STABLE_PEAK, STABLE_MIN_MCLK, STABLE_MIN_SCLK, DETERMINISM
+  -P, --profile PROFILE_LEVEL                                  Set power profile level (#) or choose one of available profiles:
+                                                               	CUSTOM, VIDEO, POWER_SAVING, COMPUTE, VR, 3D_FULL_SCREEN, BOOTUP_DEFAULT
+  -d, --perf-determinism SCLKMAX                               Enable performance determinism mode and set GFXCLK softmax limit (in MHz)
+  -C, --compute-partition, --accelerator-partition TYPE/INDEX  Set one of the following accelerator TYPE or profile INDEX:
+                                                               	N, /, A.
+                                                               	Use `sudo amd-smi partition --accelerator` to find acceptable values.
+  -M, --memory-partition PARTITION                             Set one of the following the memory partition modes:
+                                                               	NPS1, NPS2, NPS4, NPS8
+  -a, --compute-partition-mem-alloc-mode MODE                  Set compute partition memory allocation mode (CAPPING or ALL). Requires sudo.
+  -o, --power-cap WATTS [[PWR_TYPE] ...]                       Set either PPT0 or PPT1 power capacity limit:
+                                                               	Ex: `amd-smi set -o 1300 ppt0`
+                                                               	PPT0 min cap: 210 W, PPT0 max cap: 300 W
+                                                               	PPT1 min cap: N/A, PPT1 max cap: N/A
+  -p, --soc-pstate POLICY_ID                                   Set the GPU soc pstate policy using policy id, an integer. Valid id's include:
+                                                               	N/A
+  -x, --xgmi-plpd POLICY_ID                                    Set the GPU XGMI per-link power down policy using policy id, an integer. Valid id's include:
+                                                               	N/A
+  -c, --clk-level CLK_TYPE [PERF_LEVELS ...]                   Set one or more sclk (aka gfxclk), mclk, fclk, pcie, or socclk frequency levels.
+                                                               	Use `amd-smi static --clock` to find acceptable levels.
+                                                               	Use `amd-smi static --bus` to find acceptable pcie levels.
+  -S, --ptl-status STATUS                                      Enable or disable the PTL on a GPU processor:
+                                                                   0 for disable and 1 for enable.
+  -F, --ptl-format FRMT1,FRMT2                                 Set the PTL format on a GPU processor. For example, --ptl-format I8,F32
+                                                               	Set to one of the following PTL formats: I8, F16, BF16, F32, F64, F8, VECTOR
+  -L, --clk-limit CLK_TYPE LIM_TYPE VALUE                      Sets the sclk (aka gfxclk), mclk, or fclk minimum and maximum frequencies. 
+                                                               	ex: amd-smi set -L (sclk | mclk | fclk) (min | max) value
+  -R, --process-isolation STATUS                               Enable or disable the GPU process isolation on a per partition basis:
+                                                                   0 for disable and 1 for enable.
+  -m, --mem-carveout INDEX                                     Set VRAM carveout size by option index.
+                                                               	Use `amd-smi static --mem-carveout` to see available options.
+                                                               	Only supported on some APUs; a reboot is required after setting.
+  -G, --gtt GB                                                 Set GTT (shared GPU memory) size in GB.
+                                                               	This is a system-wide setting, not per-GPU.
+
+Device Arguments:
+  -g, --gpu GPU [GPU ...]                                      Select a GPU ID, BDF, or UUID from the possible choices:
+                                                               ID: 0 | BDF: 0000:03:00.0 | UUID: a1007551-0000-1000-80dc-e7f169c8eb33
+                                                               ID: 1 | BDF: 0000:7b:00.0 | UUID: 000013c0-0000-1000-8000-000000000000
+                                                                 all | Selects all devices
+
+Command Modifiers:
+  --json                                                       Displays output in JSON format
+  --csv                                                        Displays output in CSV format
+  --file FILE                                                  Saves output into a file on the provided path
+  --overwrite                                                  Overwrite the file
+  --append                                                     Append to the file
+  --loglevel LEVEL                                             Set the logging level from the possible choices:
+                                                                   DEBUG, INFO, WARNING, ERROR, CRITICAL

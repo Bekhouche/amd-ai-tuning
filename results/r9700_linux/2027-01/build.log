@@ -1,0 +1,211 @@
+2026-12-30 12:14:07 llama.cpp build
+2026-12-30 12:16:42 llama.cpp build rc=0
+2026-12-30 12:16:42 vllm019: clone env and build
+2026-12-30 12:20:33 vllm019: rc=1, after build: import failed
+torch                                    2.16.0
+torchvision                              0.29.2
+2 channel Terms of Service accepted
+Source:      /workspace/miniconda3/envs/vllm019
+Destination: /workspace/miniconda3/envs/vllm019-failed
+Packages: 31
+Files: 86757
+
+Downloading and Extracting Packages: ...working... done
+
+## Package Plan ##
+
+  environment location: /workspace/miniconda3/envs/vllm019-failed
+
+  added / updated specs:
+    - https://repo.anaconda.com/pkgs/main/linux-64::_libgcc_mutex==0.1=main
+    - https://repo.anaconda.com/pkgs/main/linux-64::_openmp_mutex==5.1=52_gnu
+    - https://repo.anaconda.com/pkgs/main/linux-64::bzip2==1.0.8=h5eee18b_6
+    - https://repo.anaconda.com/pkgs/main/linux-64::ca-certificates==2026.8.13=h06a4308_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::ld_impl_linux-64==2.44=h9e0c5a2_3
+    - https://repo.anaconda.com/pkgs/main/linux-64::libexpat==2.8.4=h7354ed3_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::libffi==3.4.8=h06d3fd0_3
+    - https://repo.anaconda.com/pkgs/main/linux-64::libgcc-ng==15.2.0=h166f726_8
+    - https://repo.anaconda.com/pkgs/main/linux-64::libgcc==15.2.0=h69a1729_8
+    - https://repo.anaconda.com/pkgs/main/linux-64::libstdcxx==15.2.0=h39759b7_8
+    - https://repo.anaconda.com/pkgs/main/linux-64::libuuid==1.41.5=h5eee18b_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::libxcb==1.17.0=h9b100fa_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::libzlib==1.3.2=h47b2149_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::ncurses==6.6=hfaaeb4e_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::openssl==3.5.8=h1b28b03_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::packaging==26.3=py312h06a4308_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::pthread-stubs==0.3=h47b2149_2
+    - https://repo.anaconda.com/pkgs/main/linux-64::python==3.12.14=hc5f7cf0_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::readline==8.3=hc2a1206_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::setuptools==83.0.0=py312h06a4308_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::sqlite==3.53.2=h795bf6d_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::tk==8.6.15=h54e0aa7_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::wheel==0.47.0=py312h06a4308_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::xorg-libx11==1.8.13=h65de747_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::xorg-libxau==1.0.12=h9b100fa_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::xorg-libxdmcp==1.1.5=h9b100fa_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::xorg-xorgproto==2025.1=h47b2149_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::xz==5.8.2=h448239c_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::zlib==1.3.2=h47b2149_0
+    - https://repo.anaconda.com/pkgs/main/noarch::pip==26.2.1=pyhc872135_0
+    - https://repo.anaconda.com/pkgs/main/noarch::tzdata==2026c=he532380_0
+
+
+The following NEW packages will be INSTALLED:
+
+  _libgcc_mutex      pkgs/main/linux-64::_libgcc_mutex-0.1-main 
+  _openmp_mutex      pkgs/main/linux-64::_openmp_mutex-5.1-52_gnu 
+  bzip2              pkgs/main/linux-64::bzip2-1.0.8-h5eee18b_6 
+  ca-certificates    pkgs/main/linux-64::ca-certificates-2026.8.13-h06a4308_0 
+  ld_impl_linux-64   pkgs/main/linux-64::ld_impl_linux-64-2.44-h9e0c5a2_3 
+  libexpat           pkgs/main/linux-64::libexpat-2.8.4-h7354ed3_0 
+  libffi             pkgs/main/linux-64::libffi-3.4.8-h06d3fd0_3 
+  libgcc             pkgs/main/linux-64::libgcc-15.2.0-h69a1729_8 
+  libgcc-ng          pkgs/main/linux-64::libgcc-ng-15.2.0-h166f726_8 
+  libstdcxx          pkgs/main/linux-64::libstdcxx-15.2.0-h39759b7_8 
+  libuuid            pkgs/main/linux-64::libuuid-1.41.5-h5eee18b_0 
+  libxcb             pkgs/main/linux-64::libxcb-1.17.0-h9b100fa_0 
+  libzlib            pkgs/main/linux-64::libzlib-1.3.2-h47b2149_0 
+  ncurses            pkgs/main/linux-64::ncurses-6.6-hfaaeb4e_0 
+  openssl            pkgs/main/linux-64::openssl-3.5.8-h1b28b03_0 
+  packaging          pkgs/main/linux-64::packaging-26.3-py312h06a4308_0 
+  pip                pkgs/main/noarch::pip-26.2.1-pyhc872135_0 
+  pthread-stubs      pkgs/main/linux-64::pthread-stubs-0.3-h47b2149_2 
+  python             pkgs/main/linux-64::python-3.12.14-hc5f7cf0_0 
+  readline           pkgs/main/linux-64::readline-8.3-hc2a1206_0 
+  setuptools         pkgs/main/linux-64::setuptools-83.0.0-py312h06a4308_0 
+  sqlite             pkgs/main/linux-64::sqlite-3.53.2-h795bf6d_0 
+  tk                 pkgs/main/linux-64::tk-8.6.15-h54e0aa7_0 
+  tzdata             pkgs/main/noarch::tzdata-2026c-he532380_0 
+  wheel              pkgs/main/linux-64::wheel-0.47.0-py312h06a4308_0 
+  xorg-libx11        pkgs/main/linux-64::xorg-libx11-1.8.13-h65de747_0 
+  xorg-libxau        pkgs/main/linux-64::xorg-libxau-1.0.12-h9b100fa_0 
+  xorg-libxdmcp      pkgs/main/linux-64::xorg-libxdmcp-1.1.5-h9b100fa_0 
+  xorg-xorgproto     pkgs/main/linux-64::xorg-xorgproto-2025.1-h47b2149_0 
+  xz                 pkgs/main/linux-64::xz-5.8.2-h448239c_0 
+  zlib               pkgs/main/linux-64::zlib-1.3.2-h47b2149_0 
+
+
+
+Downloading and Extracting Packages: ...working... done
+Preparing transaction: ...working... done
+Verifying transaction: ...working... done
+Executing transaction: ...working... done
+/dev/mapper/ubuntu--vg-ubuntu--lv  1.8T  1.7T   62G  97% /
+2026-12-30 12:21:45 vllmmain: clone env and build
+2026-12-30 12:24:12 vllmmain: rc=1, after build: import failed
+torch                                    2.16.0
+torch_c_dlpack_ext                       0.1.5
+torchvision                              0.29.2
+2 channel Terms of Service accepted
+Source:      /workspace/miniconda3/envs/vllmmain
+Destination: /workspace/miniconda3/envs/vllmmain-failed
+Packages: 31
+Files: 92368
+
+Downloading and Extracting Packages: ...working... done
+
+## Package Plan ##
+
+  environment location: /workspace/miniconda3/envs/vllmmain-failed
+
+  added / updated specs:
+    - https://repo.anaconda.com/pkgs/main/linux-64::_libgcc_mutex==0.1=main
+    - https://repo.anaconda.com/pkgs/main/linux-64::_openmp_mutex==5.1=52_gnu
+    - https://repo.anaconda.com/pkgs/main/linux-64::bzip2==1.0.8=h5eee18b_6
+    - https://repo.anaconda.com/pkgs/main/linux-64::ca-certificates==2026.8.13=h06a4308_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::ld_impl_linux-64==2.44=h9e0c5a2_3
+    - https://repo.anaconda.com/pkgs/main/linux-64::libexpat==2.8.4=h7354ed3_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::libffi==3.4.8=h06d3fd0_3
+    - https://repo.anaconda.com/pkgs/main/linux-64::libgcc-ng==15.2.0=h166f726_8
+    - https://repo.anaconda.com/pkgs/main/linux-64::libgcc==15.2.0=h69a1729_8
+    - https://repo.anaconda.com/pkgs/main/linux-64::libstdcxx==15.2.0=h39759b7_8
+    - https://repo.anaconda.com/pkgs/main/linux-64::libuuid==1.41.5=h5eee18b_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::libxcb==1.17.0=h9b100fa_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::libzlib==1.3.2=h47b2149_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::ncurses==6.6=hfaaeb4e_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::openssl==3.5.8=h1b28b03_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::packaging==26.3=py312h06a4308_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::pthread-stubs==0.3=h47b2149_2
+    - https://repo.anaconda.com/pkgs/main/linux-64::python==3.12.14=hc5f7cf0_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::readline==8.3=hc2a1206_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::setuptools==83.0.0=py312h06a4308_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::sqlite==3.53.2=h795bf6d_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::tk==8.6.15=h54e0aa7_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::wheel==0.47.0=py312h06a4308_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::xorg-libx11==1.8.13=h65de747_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::xorg-libxau==1.0.12=h9b100fa_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::xorg-libxdmcp==1.1.5=h9b100fa_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::xorg-xorgproto==2025.1=h47b2149_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::xz==5.8.2=h448239c_0
+    - https://repo.anaconda.com/pkgs/main/linux-64::zlib==1.3.2=h47b2149_0
+    - https://repo.anaconda.com/pkgs/main/noarch::pip==26.2.1=pyhc872135_0
+    - https://repo.anaconda.com/pkgs/main/noarch::tzdata==2026c=he532380_0
+
+
+The following NEW packages will be INSTALLED:
+
+  _libgcc_mutex      pkgs/main/linux-64::_libgcc_mutex-0.1-main 
+  _openmp_mutex      pkgs/main/linux-64::_openmp_mutex-5.1-52_gnu 
+  bzip2              pkgs/main/linux-64::bzip2-1.0.8-h5eee18b_6 
+  ca-certificates    pkgs/main/linux-64::ca-certificates-2026.8.13-h06a4308_0 
+  ld_impl_linux-64   pkgs/main/linux-64::ld_impl_linux-64-2.44-h9e0c5a2_3 
+  libexpat           pkgs/main/linux-64::libexpat-2.8.4-h7354ed3_0 
+  libffi             pkgs/main/linux-64::libffi-3.4.8-h06d3fd0_3 
+  libgcc             pkgs/main/linux-64::libgcc-15.2.0-h69a1729_8 
+  libgcc-ng          pkgs/main/linux-64::libgcc-ng-15.2.0-h166f726_8 
+  libstdcxx          pkgs/main/linux-64::libstdcxx-15.2.0-h39759b7_8 
+  libuuid            pkgs/main/linux-64::libuuid-1.41.5-h5eee18b_0 
+  libxcb             pkgs/main/linux-64::libxcb-1.17.0-h9b100fa_0 
+  libzlib            pkgs/main/linux-64::libzlib-1.3.2-h47b2149_0 
+  ncurses            pkgs/main/linux-64::ncurses-6.6-hfaaeb4e_0 
+  openssl            pkgs/main/linux-64::openssl-3.5.8-h1b28b03_0 
+  packaging          pkgs/main/linux-64::packaging-26.3-py312h06a4308_0 
+  pip                pkgs/main/noarch::pip-26.2.1-pyhc872135_0 
+  pthread-stubs      pkgs/main/linux-64::pthread-stubs-0.3-h47b2149_2 
+  python             pkgs/main/linux-64::python-3.12.14-hc5f7cf0_0 
+  readline           pkgs/main/linux-64::readline-8.3-hc2a1206_0 
+  setuptools         pkgs/main/linux-64::setuptools-83.0.0-py312h06a4308_0 
+  sqlite             pkgs/main/linux-64::sqlite-3.53.2-h795bf6d_0 
+  tk                 pkgs/main/linux-64::tk-8.6.15-h54e0aa7_0 
+  tzdata             pkgs/main/noarch::tzdata-2026c-he532380_0 
+  wheel              pkgs/main/linux-64::wheel-0.47.0-py312h06a4308_0 
+  xorg-libx11        pkgs/main/linux-64::xorg-libx11-1.8.13-h65de747_0 
+  xorg-libxau        pkgs/main/linux-64::xorg-libxau-1.0.12-h9b100fa_0 
+  xorg-libxdmcp      pkgs/main/linux-64::xorg-libxdmcp-1.1.5-h9b100fa_0 
+  xorg-xorgproto     pkgs/main/linux-64::xorg-xorgproto-2025.1-h47b2149_0 
+  xz                 pkgs/main/linux-64::xz-5.8.2-h448239c_0 
+  zlib               pkgs/main/linux-64::zlib-1.3.2-h47b2149_0 
+
+
+
+Downloading and Extracting Packages: ...working... done
+Preparing transaction: ...working... done
+Verifying transaction: ...working... done
+Executing transaction: ...working... done
+/dev/mapper/ubuntu--vg-ubuntu--lv  1.8T  1.7T   54G  97% /
+2026-12-30 12:25:18 Part B
+2026-12-30 12:25:20 Part C
+2026-12-30 12:29:21 BC FINISHED
+2026-12-30 14:14:15 vllm019 (pinned): clone env and build
+2026-12-30 14:46:10 vllm019: rc=1, after build: import failed
+2026-12-30 14:47:04 vllm019 (pinned): clone env and build
+2026-12-30 14:52:38 vllm019: rc=1, after build: import failed
+/dev/mapper/ubuntu--vg-ubuntu--lv  1.8T  1.6T  119G  94% /
+2026-12-30 14:52:39 vllmmain (pinned): clone env and build
+2026-12-30 14:57:30 vllmmain: rc=1, after build: import failed
+/dev/mapper/ubuntu--vg-ubuntu--lv  1.8T  1.6T  115G  94% /
+2026-12-30 14:59:39 Part B, loadavg 22.68 72.31 281.01
+2026-12-30 14:59:42 B FINISHED
+2026-12-30 17:14:41 vllm019 (pinned, patched): clone env and build
+2026-12-30 17:22:40 vllm019: rc=0, after build: torch 2.10.0+rocm7.0
+/dev/mapper/ubuntu--vg-ubuntu--lv  1.8T  1.6T  143G  92% /
+2026-12-30 17:22:40 Part B, loadavg 7.27 6.89 5.03
+2026-12-30 17:23:28 B FINISHED
+vllm-rerun 5.70 6.74 5.21
+2026-12-30 17:59:05 vllmmain (torch 2.14.1+rocm7.2): clone env and build
+2026-12-30 18:13:52 vllmmain: rc=1, after build: import failed
+2026-12-30 18:13:52 MAIN FINISHED rc=1
+2026-12-30 18:22:28 vllmmain (torch 2.14.1+rocm7.2): clone env and build
+2026-12-30 18:32:40 vllmmain: rc=0, after build: torch 2.14.1+rocm7.2
+2026-12-30 18:32:40 main run, loadavg 7.14 10.73 21.48
+2026-12-30 18:49:57 MAIN FINISHED rc=0
