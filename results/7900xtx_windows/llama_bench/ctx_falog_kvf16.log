@@ -1,0 +1,18 @@
+ggml_cuda_init: found 1 ROCm devices (Total VRAM: 24560 MiB):
+  Device 0: AMD Radeon RX 7900 XTX, gfx1100 (0x1100), VMM: no, Wave Size: 32, VRAM: 24560 MiB
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=256 nbatch_fa=64 ntiles_KV=4 parallel_blocks=4 forced=0 nblocks=32 nwaves=1 eff=6 grid=1,4,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=4096 nbatch_fa=64 ntiles_KV=64 parallel_blocks=64 forced=0 nblocks=512 nwaves=1 eff=96 grid=1,64,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=256 nbatch_fa=64 ntiles_KV=4 parallel_blocks=4 forced=0 nblocks=32 nwaves=1 eff=6 grid=1,4,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=8192 nbatch_fa=64 ntiles_KV=128 parallel_blocks=66 forced=0 nblocks=528 nwaves=1 eff=100 grid=1,66,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=256 nbatch_fa=64 ntiles_KV=4 parallel_blocks=4 forced=0 nblocks=32 nwaves=1 eff=6 grid=1,4,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=12288 nbatch_fa=64 ntiles_KV=192 parallel_blocks=66 forced=0 nblocks=528 nwaves=1 eff=100 grid=1,66,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=256 nbatch_fa=64 ntiles_KV=4 parallel_blocks=4 forced=0 nblocks=32 nwaves=1 eff=6 grid=1,4,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=16384 nbatch_fa=64 ntiles_KV=256 parallel_blocks=66 forced=0 nblocks=528 nwaves=1 eff=100 grid=1,66,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=256 nbatch_fa=64 ntiles_KV=4 parallel_blocks=4 forced=0 nblocks=32 nwaves=1 eff=6 grid=1,4,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=20480 nbatch_fa=64 ntiles_KV=320 parallel_blocks=66 forced=0 nblocks=528 nwaves=1 eff=100 grid=1,66,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=256 nbatch_fa=64 ntiles_KV=4 parallel_blocks=4 forced=0 nblocks=32 nwaves=1 eff=6 grid=1,4,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=24576 nbatch_fa=64 ntiles_KV=384 parallel_blocks=66 forced=0 nblocks=528 nwaves=1 eff=100 grid=1,66,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=256 nbatch_fa=64 ntiles_KV=4 parallel_blocks=4 forced=0 nblocks=32 nwaves=1 eff=6 grid=1,4,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=28672 nbatch_fa=64 ntiles_KV=448 parallel_blocks=66 forced=0 nblocks=528 nwaves=1 eff=100 grid=1,66,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=256 nbatch_fa=64 ntiles_KV=4 parallel_blocks=4 forced=0 nblocks=32 nwaves=1 eff=6 grid=1,4,8 block=32,4
+FA_LOG nsm=48 max_blocks_per_sm=11 blocks_per_wave=528 ntiles_x=1 ntiles_dst=8 n_kv=32768 nbatch_fa=64 ntiles_KV=512 parallel_blocks=66 forced=0 nblocks=528 nwaves=1 eff=100 grid=1,66,8 block=32,4

@@ -1,0 +1,11 @@
+== VLLM_ROCM_USE_SKINNY_GEMM=1
+skinny=1 batch 1: GEMM-like kernels over 9 tokens
+     904  void wvSplitK_hf_sml_<__half, 32, 2, 16, 8, 2, 1>(int, int, int, int, int, int, __half const*, __half const*, 
+     128  Cijk_Alik_Bljk_HHS_BH_Bias_HA_S_SAV_UserArgs_MT96x96x32_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AFEM1_ASEM1_CLR1_CADS0_D
+skinny=1 batch 8: GEMM-like kernels over 9 tokens
+     999  Cijk_Alik_Bljk_HHS_BH_Bias_HA_S_SAV_UserArgs_MT96x96x32_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AFEM1_ASEM1_CLR1_CADS0_D
+== VLLM_ROCM_USE_SKINNY_GEMM=0
+skinny=0 batch 1: GEMM-like kernels over 9 tokens
+    1041  Cijk_Alik_Bljk_HHS_BH_Bias_HA_S_SAV_UserArgs_MT96x96x32_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AFEM1_ASEM1_CLR1_CADS0_D
+skinny=0 batch 8: GEMM-like kernels over 9 tokens
+    1028  Cijk_Alik_Bljk_HHS_BH_Bias_HA_S_SAV_UserArgs_MT96x96x32_MI16x16x1_SN_LDSB0_AFC1_AFEM1_AFEM1_ASEM1_CLR1_CADS0_D

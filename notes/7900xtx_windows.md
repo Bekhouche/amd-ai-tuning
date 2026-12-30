@@ -387,6 +387,32 @@ We have no Linux on this box, so we ran the kernels outside vLLM. `bench/vllm_sk
 4. The L3 guard works against this card. At n = 2 to 5 every Llama-3-8B layer above 96 MB (gate, up and down at 112 MiB, lm_head) would leave wvSplitK, which holds 85 to 94% there unpadded, for `F.linear`, which gave 47 to 64% unpadded and 66 to 85% with the pad. Whether amdsmi reports the 96 MB Infinity Cache as an L3 data cache on Linux, we could not check here; if it does not, the guard uses 256 MiB and only lm_head leaves.
 5. The tile choice on this card: YTILE 2 at n = 1, YTILE 4 at n = 2 to 5 (UNRL 1 at n = 4), all the `sml_` variant, except 4096 x 14336 at n = 3 to 5, where x no longer fits in LDS and the `big_` variant runs.
 
+### 12.1 In vLLM itself: v0.19.0 under WSL2, skinny GEMM on and off
+
+The kernels above ran outside vLLM. This runs vLLM, with `VLLM_ROCM_USE_SKINNY_GEMM=1` and `=0`, on the same card under WSL2 (Ubuntu 24.04), the closest this box gets to Linux.
+
+**Setup.** ROCm 7.2.4 user space, with `librocdxg` and the HSA runtime built from source as in section 13.5; PyTorch 2.10.0 and Triton 3.6.0 ROCm 7.2.4 wheels (Triton's bundled `libhsa-runtime64.so` replaced by the source-built one); vLLM v0.19.0 (`2a69949`) built from source with `PYTORCH_ROCM_ARCH=gfx1100`. v0.19.0 is the first release whose skinny path accepts gfx11 (`on_gfx9() or on_gfx1x()`); v0.16.0 tests `on_gfx9()` only, so there the flag does nothing on this card. Under WSL2 the GPU is reached through `/dev/dxg` and amdsmi finds no device, and vLLM detects ROCm only through amdsmi. A local patch (`results/7900xtx_windows/vllm_wsl_v0.19.0.patch`, 3 changes, +17/-2) falls back to torch for the platform check and the device name, and breaks an import cycle in a warning; it does not touch the GEMM path.
+
+**Dispatch in v0.19.0** (`rocm_unquantized_gemm_impl`): with the flag on, FP16 and BF16 with k % 8 == 0 go to `wvSplitK` when m > 8 and 0 < n <= 4, else to `LLMM1` when n == 1 and k <= 8192, else to `F.linear`. This release has neither the L3 guard nor the gfx11 row pad of the commit studied above (`c75d81d160`), so point 4 above is not tested here.
+
+**Run.** `bench/vllm_skinny_ab.py`: Llama-3-8B config, FP16, random weights (`load_format="dummy"`, nothing downloaded), `max_model_len` 1024, CUDA graphs on (vLLM's default; decode graphs captured for 1, 2, 4, 8 and more). A 128-token prompt, 129 tokens generated with `ignore_eos`; time per decode step = (t(129 tokens) - t(1 token)) / 128, so the prompt is left out. Batch 1, 2, 4 and 8, 3 repetitions per run, 3 runs per setting, the settings alternating; runs that overlapped other GPU or CPU load were thrown away and repeated (two). Raw: `results/7900xtx_windows/vllm_wsl/skinny{1,0}_pass{1,2,3}.*`.
+
+**Kernels.** Eager mode, torch profiler, 9 tokens (`--check`, `vllm_wsl/kernel_check.txt`): at batch 1 with the flag on, the decode GEMMs run as `wvSplitK_hf_sml_<__half,32,2,16,8,2,1>` (904 calls), and the 128 hipBLASLt `Cijk_..._MT96x96x32` calls are the prompt (32 layers x 4 GEMMs). At batch 8 with the flag on, and at both batches with it off, every GEMM is the hipBLASLt kernel.
+
+Median ms per decode step over 9 samples (min to max), and the DRAM bandwidth this implies for the 15.01 GB of weights read per step (section 13; the KV cache at 128 to 257 tokens adds under 0.1 GB):
+
+| Batch | Skinny on | Skinny off | On faster by |
+|---|---|---|---|
+| 1 | 17.33 (16.93 to 19.20), 90% | 28.95 (28.35 to 31.79), 54% | 40% |
+| 2 | 18.42 (17.66 to 18.88), 85% | 29.78 (29.11 to 30.46), 53% | 38% |
+| 4 | 19.87 (19.23 to 20.82), 79% | 31.42 (31.11 to 32.80), 50% | 37% |
+| 8 | 34.56 (33.17 to 35.55), 45% | 34.94 (34.59 to 36.25), 45% | 1% |
+
+1. On gfx1100 the flag is worth 37 to 40% per decode step at batch 1 to 4 in v0.19.0, and the ranges do not overlap. At batch 8 both settings run the same kernel and agree within the spread.
+2. With the flag on, batch-1 decode reaches 90% of DRAM peak, at the level of wvSplitK alone above (87 to 92%) and above llama.cpp's F16 decode in section 13 (18.6 ms, 84%, native Windows, different engine). With it off, `F.linear` on these unpadded 2 KB-stride weights gives 54%, in the range of the default path on the large shapes in sections 5 and 12 (37 to 64%).
+3. Batch 2 to 4 cost 1.1 to 2.5 ms more than batch 1 with the flag on, and batch 8 doubles the step time: in v0.19.0, batch 5 and up leave the skinny path.
+4. Not measured here: native Linux (WSL2 adds its own layer), real weights and the tokenizer, and the L3 guard of later commits, which this release does not have.
+
 ## 13. llama-bench end to end: Llama-3-8B shape, F16 to Q4
 
 Section 11 times llama.cpp's matrix kernels alone. This section runs the whole model with `llama-bench` (same build, commit `9835ebd`), to see how much of the kernel bandwidth reaches decode.
@@ -559,3 +585,29 @@ With Q4_0 KV the three arms stay within about 0.05 ms of each other at every len
 2. The extra time is in the F16 tile kernel once it launches 512 or more blocks. Up to 480 blocks the Windows choice costs 1 to 29 us per token more than 36 blocks; at 512 and 528 it costs 340 and 450 us more. The Q4_0 kernel shows no such jump at the same block counts.
 3. On Windows, capping `parallel_blocks` at 60 removes the step into 4352 and halves the one into 4096: decode at 4352 is 0.31 ms (3.7%) faster than the default. Fixing it at 32 is faster again in this run, also at 3072 (by 0.11 ms, where section 13.5 found no difference).
 4. The cause of the jump is not shown. It is not a smaller residency for the F16 kernel, since the Q4_0 kernel uses more registers and the same LDS and has no jump; a guess is the F16 kernel's 3.6 times larger KV reads when 512 or more blocks run together, which would need memory counters to check.
+
+### 13.7 Long context: the F16 cost up to 32k, and `parallel_blocks` 32
+
+Sections 13.3 to 13.6 stop at 4608 tokens. This sweep runs to 32k, with the default choice and with `parallel_blocks` fixed at 32, for F16, Q8_0 and Q4_0 KV. Patched copy of section 13.5, native Windows, Q4_0 model, `llama-bench -p 0 -n 16 -d 0,4080,8176,...,32752 -fa 1 -r 3 --prio 2` (each depth plus the 16 generated tokens ends on a multiple of 4096), two passes per arm (raw: `ctx_pb{def,32}_kv{f16,q8_0,q4_0}_rep{1,2}.*`). One F16 run at 32 stopped with an access violation in `amdhip64_7.dll` and was run again. `GGML_FA_LOG` with the default choice (`ctx_falog_kvf16.log`): `parallel_blocks` 64 (512 blocks) at `n_kv` 4096, and 66 (528 blocks, the cap of section 13.5) from 8192 to 32768.
+
+Mean ms per token over 2 passes x 3 repetitions (the first repetition at each depth runs 0.3 to 0.5 ms slow and is included):
+
+| Depth | F16, default | F16, 32 | Q8_0, default | Q8_0, 32 | Q4_0, default | Q4_0, 32 |
+|---|---|---|---|---|---|---|
+| 0 | 6.996 | 7.074 | 7.371 | 7.474 | 7.377 | 7.466 |
+| 4080 | 8.117 | 7.712 | 7.939 | 7.921 | 7.823 | 7.910 |
+| 8176 | 9.223 | 8.329 | 8.381 | 8.509 | 8.298 | 8.342 |
+| 12272 | 10.184 | 8.906 | 8.843 | 8.780 | 8.589 | 8.908 |
+| 16368 | 11.435 | 9.528 | 9.257 | 9.187 | 8.989 | 9.020 |
+| 20464 | 12.381 | 10.098 | 9.635 | 9.537 | 9.322 | 9.562 |
+| 24560 | 13.177 | 10.691 | 10.025 | 9.902 | 9.619 | 9.853 |
+| 28656 | 14.361 | 11.978 | 10.464 | 10.401 | 9.995 | 10.221 |
+| 32752 | 15.107 | 11.921 | 10.924 | 10.703 | 10.272 | 10.567 |
+
+Cost of the context, ms(depth) - ms(0), at 32752 tokens, against the time to read the KV cache once at 960 GB/s (4.29 GB in F16, 2.28 GB in Q8_0, 1.21 GB in Q4_0): F16 8.11 (default) and 4.85 (32) against 4.47 ms; Q8_0 3.55 and 3.23 against 2.37 ms; Q4_0 2.90 and 3.10 against 1.26 ms.
+
+1. With the default choice the F16 cache costs 1.8 times its bytes at 32k; with `parallel_blocks` 32 it costs 1.08 times, and decode at 32752 tokens is 21% faster (11.92 against 15.11 ms). From 8k on, the gain grows with the context: 0.89 ms at 8176, 1.91 at 16368, 3.19 at 32752. The 528 blocks of the default choice stay in the range where section 13.6 found the F16 tile kernel slow.
+2. With the default choice, the F16 context costs more than the whole model at depth 0 (7.0 ms) from about 28k tokens. With 32, or with a quantized cache, it does not within 32k.
+3. For the quantized caches the two choices differ by 0.1 to 0.3 ms either way, within the spread of these runs. Q4_0 KV is the fastest from 8k on (10.27 ms at 32752 against 11.92 for F16 with 32), but costs 2.4 to 2.6 times its bytes, so most of its time is not reading the cache.
+4. Compared with F16 at 32, a quantized cache no longer pays at 4080 (7.92 and 7.82 against 7.71 ms) is level at 8176 and pays from about 12k; with the default choice Q8_0 is already ahead at 4080, as in section 13.3.
+5. Not explained: F16 with 32 rises 1.29 ms from 24560 to 28656 and then stays flat to 32752, in both passes (pass 1: 11.93 and 11.95 ms; pass 2: 12.02 and 11.90 ms); its other steps are 0.57 to 0.64 ms. The default F16 arm (steps of 0.75 to 1.25 ms) and the quantized caches show no such step.
