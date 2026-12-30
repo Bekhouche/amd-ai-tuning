@@ -23,10 +23,11 @@ def val(d):
 
 
 with open(a.csv, "w") as fc, open(a.raw, "w") as fr:
-    fc.write("t_s,gfx_clk_mhz,socket_power_w,edge_c,hotspot_c,mem_c,throttle\n")
+    fc.write("t_s,gfx_clk_mhz,socket_power_w,edge_c,hotspot_c,mem_c,throttle,unix_s\n")
     t0 = time.time()
     for _ in range(a.seconds):
-        t = time.time() - t0
+        now = time.time()
+        t = now - t0
         out = subprocess.run(["amd-smi", "metric", "-g", str(a.gpu), "--json", "--power", "--clock", "--temperature"],
                              capture_output=True, text=True).stdout
         fr.write(f"### t={t:.1f}\n{out}\n")
@@ -37,6 +38,6 @@ with open(a.csv, "w") as fc, open(a.raw, "w") as fr:
                    val(g["temperature"]["mem"]), g["power"]["throttle_status"]]
         except Exception as e:  # noqa: BLE001
             row = [f"parse error: {e}"] + [""] * 5
-        fc.write(f"{t:.1f}," + ",".join(str(r) for r in row) + "\n")
+        fc.write(f"{t:.1f}," + ",".join(str(r) for r in row) + f",{now:.3f}\n")
         fc.flush()
         time.sleep(max(0, 1 - (time.time() - t0 - t)))

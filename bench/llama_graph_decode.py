@@ -28,6 +28,7 @@ ap.add_argument("--tunableop-file", default="tunableop_llama8b_graph.csv")
 ap.add_argument("--pad-elems", type=int, default=0,
                 help="pad each weight row stride by this many elements (vLLM does 64 on gfx11 to stop cache aliasing)")
 ap.add_argument("--json")
+ap.add_argument("--marks", help="append unix times of the timed eager and graph phases, to line up with smi_sample.py")
 a = ap.parse_args()
 
 if a.tunableop:
@@ -120,7 +121,9 @@ def main():
     with torch.inference_mode():
         for _ in range(3):  # warm-up, and TunableOp tuning if enabled
             run(m, m.step, 16)
+        t_e0 = time.time()
         eager = [run(m, m.step, a.steps) for _ in range(a.reps)]
+        t_e1 = time.time()
 
         g = torch.cuda.CUDAGraph()
         s = torch.cuda.Stream()
@@ -136,7 +139,12 @@ def main():
         torch.cuda.synchronize()
         diff = (out.float() - ref.float()).abs().max().item()
         run(m, g.replay, 16)
+        t_g0 = time.time()
         graph = [run(m, g.replay, a.steps) for _ in range(a.reps)]
+        t_g1 = time.time()
+    if a.marks:
+        with open(a.marks, "a") as f:
+            f.write(f"eager {t_e0:.3f} {t_e1:.3f}\ngraph {t_g0:.3f} {t_g1:.3f}\n")
 
     res = {}
     for name, ts in (("eager", eager), ("graph", graph)):
