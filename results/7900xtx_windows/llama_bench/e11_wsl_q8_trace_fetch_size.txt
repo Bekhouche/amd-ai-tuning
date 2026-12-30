@@ -1,0 +1,94 @@
+TRACE: us per token over 32 layers, per pass (tile / combine / other); blocks = tile grid y x 8 heads
+
+KV f16
+  n_kv 3840 pb36 trace_p1: tile   806.3  combine  193.9  other  7160.5  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3840 pb36 trace_p2: tile   800.5  combine  192.5  other  7094.5  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3840 pb66 trace_p1: tile   821.1  combine  219.0  other  7082.2  blocks 480  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3840 pb66 trace_p2: tile   824.9  combine  220.9  other  7095.6  blocks 480  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4096 pb36 trace_p1: tile   876.8  combine  197.2  other  7279.6  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4096 pb36 trace_p2: tile   858.4  combine  192.7  other  7113.2  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4096 pb66 trace_p1: tile  1227.7  combine  209.6  other  7206.9  blocks 512  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4096 pb66 trace_p2: tile  1224.4  combine  211.1  other  7179.8  blocks 512  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4352 pb36 trace_p1: tile   903.3  combine  194.3  other  7158.2  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4352 pb36 trace_p2: tile   912.1  combine  196.0  other  7222.7  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4352 pb66 trace_p1: tile  1425.0  combine  218.4  other  7216.2  blocks 528  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4352 pb66 trace_p2: tile  1416.2  combine  217.3  other  7170.4  blocks 528  void flash_attn_tile<128, 128, 1, 4, fal
+
+KV q8_0
+  n_kv 3072 pb36 trace_p1: tile   731.8  combine  193.6  other  7712.6  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3072 pb36 trace_p2: tile   732.6  combine  194.6  other  7720.7  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3072 pb66 trace_p1: tile   677.0  combine  188.8  other  7691.3  blocks 384  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3072 pb66 trace_p2: tile   680.1  combine  189.6  other  7697.1  blocks 384  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3328 pb36 trace_p1: tile   765.2  combine  193.1  other  7670.9  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3328 pb36 trace_p2: tile   758.3  combine  190.4  other  7602.8  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3328 pb66 trace_p1: tile   679.9  combine  209.2  other  7559.4  blocks 416  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3328 pb66 trace_p2: tile   690.5  combine  214.0  other  7646.6  blocks 416  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3584 pb36 trace_p1: tile   771.8  combine  191.6  other  7640.0  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3584 pb36 trace_p2: tile   764.9  combine  190.0  other  7572.4  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3584 pb66 trace_p1: tile   698.6  combine  195.8  other  7571.3  blocks 448  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3584 pb66 trace_p2: tile   702.1  combine  198.0  other  7595.6  blocks 448  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3840 pb36 trace_p1: tile   761.3  combine  185.6  other  7350.5  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3840 pb36 trace_p2: tile   780.7  combine  190.0  other  7540.1  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3840 pb66 trace_p1: tile   716.0  combine  218.2  other  7562.1  blocks 480  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3840 pb66 trace_p2: tile   718.5  combine  220.5  other  7560.8  blocks 480  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4096 pb36 trace_p1: tile   846.1  combine  194.1  other  7737.8  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4096 pb36 trace_p2: tile   838.0  combine  191.9  other  7639.4  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4096 pb66 trace_p1: tile   844.1  combine  209.1  other  7768.0  blocks 512  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4096 pb66 trace_p2: tile   836.4  combine  206.6  other  7665.5  blocks 512  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4352 pb36 trace_p1: tile   843.9  combine  190.2  other  7564.3  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4352 pb36 trace_p2: tile   855.4  combine  192.3  other  7658.3  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4352 pb66 trace_p1: tile   859.8  combine  215.5  other  7671.9  blocks 528  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4352 pb66 trace_p2: tile   860.0  combine  215.0  other  7646.8  blocks 528  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4608 pb36 trace_p1: tile   864.9  combine  190.1  other  7566.4  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4608 pb36 trace_p2: tile   870.1  combine  190.9  other  7598.3  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4608 pb66 trace_p1: tile   868.1  combine  216.4  other  7675.4  blocks 528  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4608 pb66 trace_p2: tile   867.3  combine  215.0  other  7637.2  blocks 528  void flash_attn_tile<128, 128, 1, 4, fal
+
+KV q4_0
+  n_kv 3840 pb36 trace_p1: tile   707.8  combine  191.8  other  7671.9  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3840 pb36 trace_p2: tile   702.9  combine  190.7  other  7626.9  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3840 pb66 trace_p1: tile   634.4  combine  219.9  other  7651.0  blocks 480  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 3840 pb66 trace_p2: tile   623.9  combine  219.5  other  7603.4  blocks 480  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4096 pb36 trace_p1: tile   748.6  combine  190.2  other  7618.8  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4096 pb36 trace_p2: tile   745.7  combine  189.5  other  7597.2  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4096 pb66 trace_p1: tile   712.4  combine  206.5  other  7619.9  blocks 512  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4096 pb66 trace_p2: tile   708.6  combine  204.6  other  7584.8  blocks 512  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4352 pb36 trace_p1: tile   771.1  combine  194.2  other  7743.8  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4352 pb36 trace_p2: tile   752.7  combine  189.6  other  7575.4  blocks 288  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4352 pb66 trace_p1: tile   734.7  combine  213.0  other  7597.5  blocks 528  void flash_attn_tile<128, 128, 1, 4, fal
+  n_kv 4352 pb66 trace_p2: tile   742.5  combine  215.3  other  7650.9  blocks 528  void flash_attn_tile<128, 128, 1, 4, fal
+
+TRACE medians of the tile kernel (us per token), and pb66 - pb36:
+  f16   n_kv 3840  pb36   803.4 (65%)  pb66   823.0 (64%, 480 blocks)  diff   +19.6
+  f16   n_kv 4096  pb36   867.6 (64%)  pb66  1226.0 (46%, 512 blocks)  diff  +358.4
+  f16   n_kv 4352  pb36   907.7 (65%)  pb66  1420.6 (42%, 528 blocks)  diff  +512.9
+  q8_0  n_kv 3072  pb36   732.2 (30%)  pb66   678.5 (33%, 384 blocks)  diff   -53.7
+  q8_0  n_kv 3328  pb36   761.7 (32%)  pb66   685.2 (35%, 416 blocks)  diff   -76.5
+  q8_0  n_kv 3584  pb36   768.3 (34%)  pb66   700.4 (37%, 448 blocks)  diff   -67.9
+  q8_0  n_kv 3840  pb36   771.0 (36%)  pb66   717.2 (39%, 480 blocks)  diff   -53.8
+  q8_0  n_kv 4096  pb36   842.0 (35%)  pb66   840.2 (35%, 512 blocks)  diff    -1.8
+  q8_0  n_kv 4352  pb36   849.7 (37%)  pb66   859.9 (37%, 528 blocks)  diff   +10.3
+  q8_0  n_kv 4608  pb36   867.5 (39%)  pb66   867.7 (39%, 528 blocks)  diff    +0.2
+  q4_0  n_kv 3840  pb36   705.4 (21%)  pb66   629.2 (23%, 480 blocks)  diff   -76.2
+  q4_0  n_kv 4096  pb36   747.1 (21%)  pb66   710.5 (22%, 512 blocks)  diff   -36.6
+  q4_0  n_kv 4352  pb36   761.9 (22%)  pb66   738.6 (23%, 528 blocks)  diff   -23.3
+
+PMC: MB per token over 32 layers. KV = K+V bytes the tile kernel must read
+  f16   n_kv 3840 pb36: KV   503.3 | tile fetch   504.4 (1.00x) write    0.0 | combine fetch   19.3 write    0.0  [tokens 16]
+  f16   n_kv 3840 pb66: KV   503.3 | tile fetch   504.4 (1.00x) write    0.0 | combine fetch   32.0 write    0.0  [tokens 16]
+  f16   n_kv 4096 pb36: KV   536.9 | tile fetch   538.0 (1.00x) write    0.0 | combine fetch   19.3 write    0.0  [tokens 16]
+  f16   n_kv 4096 pb66: KV   536.9 | tile fetch   538.1 (1.00x) write    0.0 | combine fetch   34.2 write    0.0  [tokens 16]
+  f16   n_kv 4352 pb36: KV   570.4 | tile fetch   571.5 (1.00x) write    0.0 | combine fetch   19.3 write    0.0  [tokens 16]
+  f16   n_kv 4352 pb66: KV   570.4 | tile fetch   571.8 (1.00x) write    0.0 | combine fetch   35.2 write    0.0  [tokens 16]
+  q8_0  n_kv 3840 pb36: KV   267.4 | tile fetch   268.6 (1.00x) write    0.0 | combine fetch   19.3 write    0.0  [tokens 16]
+  q8_0  n_kv 3840 pb66: KV   267.4 | tile fetch   270.0 (1.01x) write    0.0 | combine fetch   32.0 write    0.0  [tokens 16]
+  q8_0  n_kv 4096 pb36: KV   285.2 | tile fetch   286.4 (1.00x) write    0.0 | combine fetch   19.3 write    0.0  [tokens 16]
+  q8_0  n_kv 4096 pb66: KV   285.2 | tile fetch   295.0 (1.03x) write    0.0 | combine fetch   34.2 write    0.0  [tokens 16]
+  q8_0  n_kv 4352 pb36: KV   303.0 | tile fetch   304.3 (1.00x) write    0.0 | combine fetch   19.3 write    0.0  [tokens 16]
+  q8_0  n_kv 4352 pb66: KV   303.0 | tile fetch   316.7 (1.05x) write    0.0 | combine fetch   35.2 write    0.0  [tokens 16]
+  q4_0  n_kv 3840 pb36: KV   141.6 | tile fetch   142.8 (1.01x) write    0.0 | combine fetch   19.3 write    0.0  [tokens 16]
+  q4_0  n_kv 3840 pb66: KV   141.6 | tile fetch   142.8 (1.01x) write    0.0 | combine fetch   32.0 write    0.0  [tokens 16]
+  q4_0  n_kv 4096 pb36: KV   151.0 | tile fetch   152.2 (1.01x) write    0.0 | combine fetch   19.3 write    0.0  [tokens 16]
+  q4_0  n_kv 4096 pb66: KV   151.0 | tile fetch   152.3 (1.01x) write    0.0 | combine fetch   34.2 write    0.0  [tokens 16]
+  q4_0  n_kv 4352 pb36: KV   160.4 | tile fetch   161.7 (1.01x) write    0.0 | combine fetch   19.3 write    0.0  [tokens 16]
+  q4_0  n_kv 4352 pb66: KV   160.4 | tile fetch   162.2 (1.01x) write    0.0 | combine fetch   35.2 write    0.0  [tokens 16]

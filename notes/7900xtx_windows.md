@@ -611,3 +611,35 @@ Cost of the context, ms(depth) - ms(0), at 32752 tokens, against the time to rea
 3. For the quantized caches the two choices differ by 0.1 to 0.3 ms either way, within the spread of these runs. Q4_0 KV is the fastest from 8k on (10.27 ms at 32752 against 11.92 for F16 with 32), but costs 2.4 to 2.6 times its bytes, so most of its time is not reading the cache.
 4. Compared with F16 at 32, a quantized cache no longer pays at 4080 (7.92 and 7.82 against 7.71 ms) is level at 8176 and pays from about 12k; with the default choice Q8_0 is already ahead at 4080, as in section 13.3.
 5. Not explained: F16 with 32 rises 1.29 ms from 24560 to 28656 and then stays flat to 32752, in both passes (pass 1: 11.93 and 11.95 ms; pass 2: 12.02 and 11.90 ms); its other steps are 0.57 to 0.64 ms. The default F16 arm (steps of 0.75 to 1.25 ms) and the quantized caches show no such step.
+
+### 13.8 Q8_0 in the trace, and the bytes the F16 kernel fetches
+
+Two checks of what section 13.6 left open: whether the F16 jump at 512 blocks scales with the bytes per block (a Q8_0 cache has about half the bytes of F16, with the same kernel specialization and the same grid), and whether the F16 kernel reads more bytes when it runs more blocks. Patched copy under WSL2 as in section 13.6, Q4_0 model, `-p 0 -n 16 -r 1`, `GGML_FA_PB` 36 and 66 (the Windows choice). Script, summariser and summary: `e11_wsl_run.sh`, `e11_wsl_sum.py`, `e11_wsl_q8_trace_fetch_size.txt`.
+
+**Trace.** rocprofv3 kernel trace, two passes, which agree within 2.5% on every tile time. Q8_0 at the seven lengths of section 13.6, and F16 and Q4_0 again at the three lengths where the Windows choice launches 480, 512 and 528 blocks, in the same session. All three KV types run `flash_attn_tile<128,128,1,4>`. The other kernels take 7.1 to 7.8 ms per token in this session, against 6.4 to 6.7 ms in section 13.6, and the F16 tile times are 11 to 13% higher at 36 per head, so only the rows of this session are compared with each other. Median of the two passes, decode tile kernel, us per token (32 layers), and the share of 960 GB/s for the K and V bytes:
+
+| n_kv | blocks, Windows choice | F16, 36 / 66 per head | Q8_0, 36 / 66 | Q4_0, 36 / 66 |
+|---|---|---|---|---|
+| 3072 | 384 | | 732 / 679 | |
+| 3328 | 416 | | 762 / 685 | |
+| 3584 | 448 | | 768 / 700 | |
+| 3840 | 480 | 803 / 823 (65% / 64%) | 771 / 717 (36% / 39%) | 705 / 629 (21% / 23%) |
+| 4096 | 512 | 868 / 1226 (64% / 46%) | 842 / 840 (35% / 35%) | 747 / 711 (21% / 22%) |
+| 4352 | 528 | 908 / 1421 (65% / 42%) | 850 / 860 (37% / 37%) | 762 / 739 (22% / 23%) |
+| 4608 | 528 | | 868 / 868 | |
+
+**Fetched bytes.** One pass with `--pmc FETCH_SIZE` at the three lengths, both arms, all three KV types. `FETCH_SIZE` sums the GL2C to EA read requests, so it counts what leaves L2, including reads the 96 MB Infinity Cache serves. `WRITE_SIZE` could not be collected (the run aborted), and counter collection runs one dispatch at a time, so these runs give bytes only. MB per token over 32 layers:
+
+| n_kv | KV | K + V bytes | tile kernel fetch, 36 / 66 per head | combine fetch, 36 / 66 |
+|---|---|---|---|---|
+| 3840 | F16 | 503.3 | 504.4 / 504.4 | 19.3 / 32.0 |
+| 4096 | F16 | 536.9 | 538.0 / 538.1 | 19.3 / 34.2 |
+| 4352 | F16 | 570.4 | 571.5 / 571.8 | 19.3 / 35.2 |
+| 4096 | Q8_0 | 285.2 | 286.4 / 295.0 | 19.3 / 34.2 |
+| 4352 | Q8_0 | 303.0 | 304.3 / 316.7 | 19.3 / 35.2 |
+| 4096 | Q4_0 | 151.0 | 152.2 / 152.3 | 19.3 / 34.2 |
+
+1. The F16 tile kernel fetches the K and V bytes once, within 0.3%, with 288 blocks and with 512 or 528. The jump is the same bytes taking 1.41 and 1.57 times longer, not extra reads.
+2. Q8_0 does not sit between F16 and Q4_0. Up to 480 blocks the Windows choice makes Q8_0 54 to 77 us faster than 36 per head, as for Q4_0; at 512 and 528 blocks the two arms are level (-2 and +10 us). Going from 480 to 512 blocks, the Windows choice loses 339 us against 36 per head with F16, 52 us with Q8_0 and 40 us with Q4_0, while the bytes per block are in the ratio 2 : 1.06 : 0.56. All three types lose something past 480 blocks, but the F16 loss is 6.5 to 8.5 times the others, far more than its bytes.
+3. The step is therefore in the F16 path of the kernel, not in the memory system alone. With 36 per head the F16 kernel holds 64 to 65% of 960 GB/s in this session, Q8_0 35 to 37% and Q4_0 21 to 22%, so only F16 is near the bandwidth the card delivers here; how the F16 loads are scheduled with 512 or more blocks is not measured.
+4. Q8_0 is the one type whose tile kernel fetches more with the Windows choice: 3% more at 512 blocks and 5% more at 528 (F16 and Q4_0: under 0.3%). The combine kernel reads 19 MB per token with 36 per head and 32 to 35 MB with the Windows choice, the partial results, for all three types.
