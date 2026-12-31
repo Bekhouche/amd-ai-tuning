@@ -413,6 +413,13 @@ Median ms per decode step over 9 samples (min to max), and the DRAM bandwidth th
 3. Batch 2 to 4 cost 1.1 to 2.5 ms more than batch 1 with the flag on, and batch 8 doubles the step time: in v0.19.0, batch 5 and up leave the skinny path.
 4. Not measured here: native Linux (WSL2 adds its own layer), real weights and the tokenizer, and the L3 guard of later commits, which this release does not have.
 
+### 12.2 Is the bias added once?
+
+A split-K kernel can pass every zero-bias test and still add the bias to each partial sum. `bench/vllm_skinny/wvsplitk_bias_check.cpp` runs the wvSplitK kernels of section 12 (`skinny_gemms.cuh` at `c75d81d160`, built under WSL2 with ROCm 7.2.4 by `wvsplitk_bias_check.sh`) with and without a bias, in the layouts vLLM passes: a zero bias, a per-row [M] bias (`Bx = M, By = 1`) and a per-token [N, M] bias (`Bx = M, By = N`). Six shapes: Llama-3-8B q/o, gate/up and down, Qwen2-7B q_proj (3584 x 3584) and k/v_proj (512 x 3584), which carry a bias, and an uneven one (M 4097, K 4104); batch 1 to 5; biases uniform in ±8. For each case it reports max |y_bias - (y_nobias + bias)|, which leaves out the dot-product rounding, and the error against an FP64 host product of the same FP16 inputs. Output: `results/7900xtx_windows/vllm_skinny/bias_check.txt`.
+
+1. All 90 cases pass, in all three variants (`sml_`, `hf_` for the uneven M, `big_` for K = 14336 at batch 3 to 5). The first difference is at most 0.12, the FP16 rounding of outputs near 120, so a second bias (up to 8) would show. Against FP64 the error is at most 4.4e-4 of the largest output.
+2. In these kernels K is split across the 32 lanes of a wave, reduced with DPP and shuffles, and the last lane adds the bias. vLLM's split across waves is `swmmacGemmSplitK` (gfx12 only): from the source, it sums the K shards from LDS and then adds the bias once. It was not run here.
+
 ## 13. llama-bench end to end: Llama-3-8B shape, F16 to Q4
 
 Section 11 times llama.cpp's matrix kernels alone. This section runs the whole model with `llama-bench` (same build, commit `9835ebd`), to see how much of the kernel bandwidth reaches decode.
